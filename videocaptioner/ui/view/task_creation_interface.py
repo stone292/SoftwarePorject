@@ -62,81 +62,194 @@ class TaskCreationInterface(QWidget):
         self.setup_values()
         self.setup_signals()
 
+
+
     def setup_ui(self):
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setObjectName("main_layout")
-        self.main_layout.setSpacing(50)
-        self.main_layout.addSpacing(120)
+        self.main_layout.setContentsMargins(45, 30, 45, 25)
+        self.main_layout.setSpacing(18)
+
+        # 页面顶部标题
         self.setup_logo()
+
+        # 文件导入区域
         self.setup_search_layout()
+
+        # 状态和进度区域
         self.setup_status_layout()
+
+        # 底部信息
         self.setup_info_label()
 
     def setup_logo(self):
-        self.logo_label = QLabel(self)
-        self.logo_pixmap = QPixmap(str(LOGO_PATH))
-        self.logo_pixmap = self.logo_pixmap.scaled(
-            150,
-            150,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.SmoothTransformation,  # type: ignore
-        )
+        # 页面标题
+        self.title_label = BodyLabel("欢迎使用智幕", self)
+        self.title_label.setStyleSheet("""
+            font-size: 28px;
+            font-weight: bold;
+            color: #FFFFFF;
+        """)
 
-        self.logo_label.setPixmap(self.logo_pixmap)
-        self.logo_label.setAlignment(Qt.AlignCenter)  # type: ignore
-        self.main_layout.addWidget(self.logo_label)
-        self.main_layout.addSpacing(10)
+        self.subtitle_label = BodyLabel(
+            "智能视频字幕工作台，让字幕处理更加简单高效。",
+            self
+        )
+        self.subtitle_label.setStyleSheet("""
+            font-size: 14px;
+            color: #A0A0A0;
+        """)
+
+        self.main_layout.addSpacing(35)
+        self.main_layout.addWidget(
+            self.title_label,
+            0,
+            Qt.AlignHCenter
+        )
+        self.main_layout.addWidget(
+            self.subtitle_label,
+            0,
+            Qt.AlignHCenter
+        )
+        self.main_layout.addSpacing(25)
 
     def setup_search_layout(self):
+        # 创建导入卡片
+        self.upload_card = QWidget(self)
+        self.upload_card.setObjectName("uploadCard")
+        self.upload_card.setMaximumWidth(850)
+
+        self.upload_card.setStyleSheet("""
+            QWidget#uploadCard {
+                background-color: #2B2B2B;
+                border: 1px solid #3D3D3D;
+                border-radius: 16px;
+            }
+        """)
+
+        card_layout = QVBoxLayout(self.upload_card)
+        card_layout.setContentsMargins(30, 28, 30, 28)
+        card_layout.setSpacing(18)
+
+        # 卡片标题
+        self.upload_title = BodyLabel("创建新任务", self.upload_card)
+        self.upload_title.setStyleSheet("""
+            font-size: 21px;
+            font-weight: bold;
+            color: #FFFFFF;
+            border: none;
+        """)
+
+        self.upload_desc = BodyLabel(
+            "导入本地音视频文件，或输入在线视频链接。",
+            self.upload_card
+        )
+        self.upload_desc.setStyleSheet("""
+            font-size: 13px;
+            color: #AAAAAA;
+            border: none;
+        """)
+
+        card_layout.addWidget(self.upload_title)
+        card_layout.addWidget(self.upload_desc)
+
+        # 文件导入提示区域
+        self.drop_label = BodyLabel(
+            "选择或拖拽媒体文件",
+            self.upload_card
+        )
+        self.drop_label.setAlignment(Qt.AlignCenter)
+        self.drop_label.setMinimumHeight(90)
+        self.drop_label.setStyleSheet("""
+            font-size: 16px;
+            font-weight: bold;
+            color: #54D6A0;
+            background-color: #252A30;
+            border: 1px dashed #54A987;
+            border-radius: 12px;
+            padding: 15px;
+        """)
+
+        card_layout.addWidget(self.drop_label)
+
+        # URL 和文件路径输入区域
         self.search_layout = QHBoxLayout()
-        self.search_layout.setContentsMargins(80, 0, 80, 0)
+        self.search_layout.setSpacing(12)
+
         self.search_input = LineEdit(self)
-        self.search_input.setPlaceholderText(self.tr("请拖拽文件或输入视频URL"))
-        self.search_input.setFixedHeight(40)
+        self.search_input.setPlaceholderText(
+            self.tr("请输入视频URL或本地文件路径")
+        )
+        self.search_input.setFixedHeight(46)
         self.search_input.setClearButtonEnabled(True)
+
         self.search_input.focusOutEvent = lambda e: super(
             LineEdit, self.search_input
         ).focusOutEvent(e)
+
         self.search_input.paintEvent = lambda e: super(
             LineEdit, self.search_input
         ).paintEvent(e)
+
         self.search_input.setStyleSheet(
             self.search_input.styleSheet()
             + """
             QLineEdit {
-                border-radius: 18px;
-                padding: 0 20px;
-                background-color: transparent;
-                border: 1px solid rgba(255,255, 255, 0.08);
+                border-radius: 10px;
+                padding: 0 15px;
+                background-color: #252A30;
+                border: 1px solid #454545;
             }
-            QLineEdit:focus[transparent=true] {
-                border: 1px solid rgba(47,141, 99, 0.48);
+            QLineEdit:focus {
+                border: 1px solid #54D6A0;
             }
-
-        """
+            """
         )
+
+        # 文件选择按钮
         self.start_button = ToolButton(FluentIcon.FOLDER, self)
-        self.start_button.setFixedSize(40, 40)
+        self.start_button.setFixedSize(46, 46)
         self.start_button.setStyleSheet(
             self.start_button.styleSheet()
             + """
             QToolButton {
-                border-radius: 20px;
-                background-color: #2F8D63;
+                border-radius: 12px;
+                background-color: #36A879;
+                border: none;
             }
             QToolButton:hover {
-                background-color: #2E805C;
+                background-color: #43BD8C;
             }
             QToolButton:pressed {
-                background-color: #2E905C;
+                background-color: #278C63;
             }
-        """
+            """
         )
-        self.search_layout.addWidget(self.search_input)
+
+        self.search_layout.addWidget(self.search_input, 1)
         self.search_layout.addWidget(self.start_button)
-        self.search_layout.setSpacing(10)
-        self.main_layout.addLayout(self.search_layout)
-        self.main_layout.addSpacing(100)
+
+        card_layout.addLayout(self.search_layout)
+
+        # 使用说明
+        self.tip_label = BodyLabel(
+            "提示：支持拖拽文件，也可以点击文件夹按钮选择文件。",
+            self.upload_card
+        )
+        self.tip_label.setStyleSheet("""
+            font-size: 12px;
+            color: #888888;
+            border: none;
+        """)
+
+        card_layout.addWidget(self.tip_label)
+
+        # 居中显示卡片
+        self.main_layout.addWidget(
+            self.upload_card,
+            0,
+            Qt.AlignHCenter
+        )
 
     def setup_status_layout(self):
         self.status_layout = QVBoxLayout()

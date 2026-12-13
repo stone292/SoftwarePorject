@@ -57,7 +57,6 @@ from videocaptioner.ui.components.SubtitleSettingDialog import SubtitleSettingDi
 from videocaptioner.ui.task_factory import TaskFactory
 from videocaptioner.ui.thread.subtitle_thread import RetranslateThread, SubtitleThread
 
-
 class SubtitleTableModel(QAbstractTableModel):
     def __init__(self, data: Union[str, Dict[str, Any]] = ""):
         super().__init__()
@@ -85,7 +84,6 @@ class SubtitleTableModel(QAbstractTableModel):
 
         if not segment:
             return None
-
         if role == Qt.DisplayRole or role == Qt.EditRole:  # type: ignore
             if col == 0:
                 return (
@@ -107,7 +105,6 @@ class SubtitleTableModel(QAbstractTableModel):
             if col in [0, 1]:
                 return Qt.AlignCenter  # type: ignore
         return None
-
     def setData(self, index: QModelIndex, value: Any, role: int = Qt.EditRole) -> bool:  # type: ignore
         if not index.isValid() or not self._data:
             return False
@@ -160,7 +157,6 @@ class SubtitleTableModel(QAbstractTableModel):
 
     def columnCount(self, parent: Optional[QModelIndex] = None) -> int:
         return 4
-
     def flags(self, index: QModelIndex) -> Qt.ItemFlags:
         if not index.isValid():
             return Qt.NoItemFlags  # type: ignore
@@ -191,8 +187,6 @@ class SubtitleTableModel(QAbstractTableModel):
         """更新所有数据"""
         self._data = data
         self.layoutChanged.emit()
-
-
 class SubtitleInterface(QWidget):
     finished = pyqtSignal(str, str)
 
@@ -204,6 +198,7 @@ class SubtitleInterface(QWidget):
         self.custom_prompt_text: str = cfg.custom_prompt_text.value
         self.setAttribute(Qt.WA_DeleteOnClose)  # type: ignore
         self._init_ui()
+        self._apply_subtitle_theme()
         self._setup_signals()
         self._update_prompt_button_style()
         self.set_values()
@@ -211,11 +206,164 @@ class SubtitleInterface(QWidget):
     def _init_ui(self):
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setObjectName("main_layout")
-        self.main_layout.setSpacing(20)
+        self.main_layout.setContentsMargins(22, 18, 22, 18)
+        self.main_layout.setSpacing(16)
 
         self._setup_top_layout()
         self._setup_subtitle_table()
         self._setup_bottom_layout()
+    def _apply_subtitle_theme(self) -> None:
+        """统一字幕编辑页的深色主题与绿色强调色，不改变全局页面样式。"""
+        self.setStyleSheet(self.styleSheet() + """
+            QTableView#subtitle_table {
+                background-color: #202225;
+                alternate-background-color: #25282c;
+                color: #e7e9ec;
+                border: 1px solid #383c42;
+                border-radius: 10px;
+                gridline-color: transparent;
+                selection-background-color: #185b45;
+                selection-color: #ffffff;
+                outline: 0;
+                padding: 4px;
+            }
+            QTableView#subtitle_table::item {
+                padding: 9px 10px;
+                border: none;
+                border-bottom: 1px solid #30343a;
+            }
+            QTableView#subtitle_table::item:hover {
+                background-color: #2c3433;
+            }
+            QTableView#subtitle_table::item:selected {
+                background-color: #185b45;
+                color: #ffffff;
+            }
+            QHeaderView::section {
+                background-color: #292d32;
+                color: #c9cdd2;
+                border: none;
+                border-bottom: 1px solid #41464d;
+                padding: 8px 10px;
+                font-weight: 600;
+            }
+            QTableCornerButton::section {
+                background-color: #292d32;
+                border: none;
+                border-bottom: 1px solid #41464d;
+            }
+            QLabel#subtitle_status_label {
+                color: #aeb5bd;
+                padding: 4px 2px;
+            }
+            QProgressBar#subtitle_progress_bar {
+                background-color: #34393f;
+                border: none;
+                border-radius: 4px;
+                text-align: center;
+            }
+            QProgressBar#subtitle_progress_bar::chunk {
+                background-color: #35d69a;
+                border-radius: 4px;
+            }
+    QPushButton#subtitle_start_button {
+        background-color: #25b982;
+        color: #10251d;
+        border: none;
+        border-radius: 8px;
+        padding: 7px 16px;
+        font-weight: 600;
+    }
+    QPushButton#subtitle_start_button:hover {
+        background-color: #39d99a;
+    }
+    QPushButton#subtitle_start_button:pressed {
+        background-color: #1c9f6e;
+    }
+    QPushButton#subtitle_start_button:disabled {
+        background-color: #3b5149;
+        color: #a8b7b0;
+    }
+    QPushButton#subtitle_cancel_button {
+        background-color: #393d43;
+        color: #e1e4e8;
+        border: 1px solid #4b5159;
+        border-radius: 7px;
+        padding: 6px 14px;
+    }
+    QPushButton#subtitle_cancel_button:hover {
+        background-color: #494e55;
+    }
+    /* 第一层和第二层工具栏按钮 */
+QWidget#file_bar_container QToolButton,
+QWidget#operation_bar_container QToolButton {
+    color: #dce2e8;
+    background-color: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 10px;
+    spacing: 6px;
+}
+
+QWidget#file_bar_container QToolButton:hover,
+QWidget#operation_bar_container QToolButton:hover {
+    background-color: #3b4249;
+    color: #ffffff;
+}
+
+QWidget#file_bar_container QToolButton:pressed,
+QWidget#operation_bar_container QToolButton:pressed {
+    background-color: #185b45;
+    color: #ffffff;
+}
+
+/* 字幕校正、字幕翻译的选中状态 */
+QWidget#operation_bar_container QToolButton:checked {
+    background-color: #185b45;
+    color: #42e6a5;
+    border: 1px solid #278b68;
+}
+
+QWidget#operation_bar_container QToolButton:checked:hover {
+    background-color: #216c51;
+}
+
+/* 工具栏中的下拉箭头区域 */
+QWidget#file_bar_container QToolButton::menu-indicator,
+QWidget#operation_bar_container QToolButton::menu-indicator {
+    image: none;
+}
+    QScrollBar:vertical {
+        background: transparent;
+        width: 10px;
+        margin: 2px;
+    }
+    QScrollBar::handle:vertical {
+        background: #50565e;
+        min-height: 28px;
+        border-radius: 4px;
+    }
+    QScrollBar::handle:vertical:hover {
+        background: #68717b;
+    }
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+        height: 0px;
+    }
+    QScrollBar:horizontal {
+        background: transparent;
+        height: 10px;
+        margin: 2px;
+    }
+    QScrollBar::handle:horizontal {
+        background: #50565e;
+        min-width: 28px;
+        border-radius: 4px;
+    }
+    QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+        width: 0px;
+    }
+    
+""")
 
     def set_values(self):
         self.layout_button.setText(
@@ -227,177 +375,336 @@ class SubtitleInterface(QWidget):
         self.target_language_button.setEnabled(cfg.need_translate.value)
 
     def _setup_top_layout(self):
-        # 创建水平布局
-        top_layout = QHBoxLayout()
+        """设置顶部工具栏：文件操作与字幕处理分区"""
 
-        # 创建命令栏
+        # 整体采用上下两层布局
+        self.top_container = QWidget(self)
+        self.top_container.setObjectName("top_container")
+        container_layout = QVBoxLayout(self.top_container)
+        container_layout.setContentsMargins(0, 0, 0, 0)
+        container_layout.setSpacing(10)
+
+        # ==================== 第一层：文件与显示操作 ====================
         self.command_bar = CommandBar(self)
+        self.command_bar.setObjectName("file_command_bar")
+        self.command_bar.setStyleSheet("""
+            CommandBar {
+                background-color: transparent;
+                border: none;
+            }
+        """)
         self.command_bar.setToolButtonStyle(
-            Qt.ToolButtonTextBesideIcon  # type: ignore
-        )  # 设置图标和文字并排显示
-        top_layout.addWidget(self.command_bar, 1)  # 设置stretch为1，使其尽可能占用空间
+            Qt.ToolButtonTextBesideIcon
+        )
 
-        # 创建保存按钮的下拉菜单
+        # 保存菜单
         save_menu = RoundMenu(parent=self)
-        save_menu.view.setMaxVisibleItems(8)  # 设置菜单最大高度
-        for format in OutputSubtitleFormatEnum:
-            action = Action(text=format.value)
+        save_menu.view.setMaxVisibleItems(8)
+
+        for subtitle_format in OutputSubtitleFormatEnum:
+            action = Action(text=subtitle_format.value)
             action.triggered.connect(
-                lambda checked, f=format.value: self.on_save_format_clicked(f)
+                lambda checked, f=subtitle_format.value:
+                self.on_save_format_clicked(f)
             )
             save_menu.addAction(action)
 
-        # 添加保存按钮(带下拉菜单)
-        save_button = TransparentDropDownPushButton(self.tr("保存"), self, FIF.SAVE)
+        save_button = TransparentDropDownPushButton(
+            self.tr("保存"), self, FIF.SAVE
+        )
         save_button.setMenu(save_menu)
         save_button.setFixedHeight(34)
         self.command_bar.addWidget(save_button)
 
-        # 添加字幕排布下拉按钮
+        self.command_bar.addSeparator()
+
+        # 字幕排布
         self.layout_button = TransparentDropDownPushButton(
             self.tr("字幕排布"), self, FIF.LAYOUT
         )
         self.layout_button.setFixedHeight(34)
-        self.layout_button.setMinimumWidth(125)
+        self.layout_button.setMinimumWidth(120)
+
         self.layout_menu = RoundMenu(parent=self)
+
         for layout in ["译文在上", "原文在上", "仅译文", "仅原文"]:
             action = Action(text=layout)
             action.triggered.connect(
-                lambda checked, layout_value=layout: signalBus.subtitle_layout_changed.emit(
-                    layout_value
-                )
+                lambda checked, value=layout:
+                signalBus.subtitle_layout_changed.emit(value)
             )
             self.layout_menu.addAction(action)
+
         self.layout_button.setMenu(self.layout_menu)
         self.command_bar.addWidget(self.layout_button)
 
         self.command_bar.addSeparator()
 
-        # 添加字幕优化按钮
+        # 文稿提示
+        self.prompt_button = Action(
+            FIF.DOCUMENT,
+            self.tr("文稿提示"),
+            triggered=self.show_prompt_dialog
+        )
+        self.command_bar.addAction(self.prompt_button)
+
+        # 设置
+        self.command_bar.addAction(
+            Action(
+                FIF.SETTING,
+                self.tr("字幕设置"),
+                triggered=self.show_subtitle_settings
+            )
+        )
+
+        # 打开文件夹
+        self.command_bar.addAction(
+            Action(
+                FIF.FOLDER,
+                self.tr("打开文件夹"),
+                triggered=self.on_open_folder_clicked
+            )
+        )
+
+        # 导入字幕
+        self.command_bar.addAction(
+            Action(
+                FIF.FOLDER_ADD,
+                self.tr("导入字幕"),
+                triggered=self.on_file_select
+            )
+        )
+
+        # 第一层工具栏外壳
+        self.file_bar_container = QWidget(self.top_container)
+        self.file_bar_container.setObjectName("file_bar_container")
+
+        file_bar_layout = QHBoxLayout(self.file_bar_container)
+        file_bar_layout.setContentsMargins(6, 5, 6, 5)
+        file_bar_layout.setSpacing(0)
+        file_bar_layout.addWidget(self.command_bar)
+
+        self.file_bar_container.setStyleSheet("""
+            QWidget#file_bar_container {
+                background-color: #25292e;
+                border: 1px solid #424950;
+                border-radius: 10px;
+            }
+        """)
+
+        container_layout.addWidget(self.file_bar_container)
+
+        # ==================== 第二层：字幕优化与翻译 ====================
+        self.operation_bar = CommandBar(self)
+        self.operation_bar.setObjectName("operation_command_bar")
+        self.operation_bar.setStyleSheet("""
+            CommandBar {
+                background-color: transparent;
+                border: none;
+            }
+        """)
+        self.operation_bar.setToolButtonStyle(
+            Qt.ToolButtonTextBesideIcon
+        )
+
+        # 字幕校正开关
         self.optimize_button = Action(
             FIF.EDIT,
             self.tr("字幕校正"),
             triggered=self.on_subtitle_optimization_changed,
-            checkable=True,
+            checkable=True
         )
-        self.command_bar.addAction(self.optimize_button)
+        self.operation_bar.addAction(self.optimize_button)
 
-        # 添加字幕翻译按钮
+        self.operation_bar.addSeparator()
+
+        # 字幕翻译开关
         self.translate_button = Action(
             FIF.LANGUAGE,
             self.tr("字幕翻译"),
             triggered=self.on_subtitle_translation_changed,
-            checkable=True,
+            checkable=True
         )
-        self.command_bar.addAction(self.translate_button)
+        self.operation_bar.addAction(self.translate_button)
 
-        # 添加翻译语言选择
+        # 目标语言选择
         self.target_language_button = TransparentDropDownPushButton(
             self.tr("翻译语言"), self, FIF.LANGUAGE
         )
         self.target_language_button.setFixedHeight(34)
-        self.target_language_button.setMinimumWidth(125)
+        self.target_language_button.setMinimumWidth(130)
+
         self.target_language_menu = RoundMenu(parent=self)
         self.target_language_menu.setMaxVisibleItems(10)
+
         for lang in TargetLanguage:
             action = Action(text=lang.value)
             action.triggered.connect(
-                lambda checked, lang_value=lang.value: signalBus.target_language_changed.emit(
-                    lang_value
-                )
+                lambda checked, value=lang.value:
+                signalBus.target_language_changed.emit(value)
             )
             self.target_language_menu.addAction(action)
+
         self.target_language_button.setMenu(self.target_language_menu)
+        self.operation_bar.addWidget(self.target_language_button)
 
-        self.command_bar.addWidget(self.target_language_button)
-
-        self.command_bar.addSeparator()
-
-        # 添加文稿提示按钮
-        self.prompt_button = Action(
-            FIF.DOCUMENT, self.tr("Prompt"), triggered=self.show_prompt_dialog
+        # 开始处理按钮
+        self.start_button = PrimaryPushButton(
+            self.tr("开始处理"), self, icon=FIF.PLAY
         )
-        self.command_bar.addAction(self.prompt_button)
-
-        # 添加设置按钮
-        self.command_bar.addAction(
-            Action(FIF.SETTING, "", triggered=self.show_subtitle_settings)
-        )
-
-        # 添加视频播放按钮
-        # self.command_bar.addAction(Action(FIF.VIDEO, "", triggered=self.show_video_player))
-
-        # 添加打开文件夹按钮
-        self.command_bar.addAction(
-            Action(FIF.FOLDER, "", triggered=self.on_open_folder_clicked)
-        )
-
-        self.command_bar.addSeparator()
-
-        # 添加文件选择按钮
-        self.command_bar.addAction(
-            Action(FIF.FOLDER_ADD, "", triggered=self.on_file_select)
-        )
-
-        # 添加开始按钮到水平布局
-        self.start_button = PrimaryPushButton(self.tr("开始"), self, icon=FIF.PLAY)
-        self.start_button.clicked.connect(
-            lambda: self.start_subtitle_optimization(need_create_task=True)
-        )
+        self.start_button.setObjectName("subtitle_start_button")
         self.start_button.setFixedHeight(34)
-        top_layout.addWidget(self.start_button)
+        self.start_button.setMinimumWidth(115)
+        self.start_button.clicked.connect(
+            lambda: self.start_subtitle_optimization(
+                need_create_task=True
+            )
+        )
 
-        self.main_layout.addLayout(top_layout)
+        self.operation_bar.addWidget(self.start_button)
+
+        # 第二层工具栏外壳
+        self.operation_bar_container = QWidget(self.top_container)
+        self.operation_bar_container.setObjectName("operation_bar_container")
+
+        operation_layout = QHBoxLayout(self.operation_bar_container)
+        operation_layout.setContentsMargins(6, 5, 6, 5)
+        operation_layout.setSpacing(0)
+        operation_layout.addWidget(self.operation_bar)
+
+        self.operation_bar_container.setStyleSheet("""
+            QWidget#operation_bar_container {
+                background-color: #292f35;
+                border: 1px solid #3b454b;
+                border-left: 3px solid #35d69a;
+                border-radius: 10px;
+            }
+        """)
+
+        container_layout.addWidget(self.operation_bar_container)
+
+        # 工具栏整体样式
+        self.top_container.setStyleSheet("""
+            QWidget {
+                background: transparent;
+            }
+        """)
+
+        self.main_layout.addWidget(self.top_container)
 
     def _setup_subtitle_table(self):
+        """设置字幕编辑表格"""
+
         self.subtitle_table = TableView(self)
+        self.subtitle_table.setObjectName("subtitle_table")
+
         self.model = SubtitleTableModel("")
         self.subtitle_table.setModel(self.model)
+
+        # 表格基础设置
         self.subtitle_table.setBorderVisible(True)
         self.subtitle_table.setBorderRadius(8)
         self.subtitle_table.setWordWrap(True)
-        self.subtitle_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.subtitle_table.horizontalHeader().setSectionResizeMode(
+        self.subtitle_table.setAlternatingRowColors(True)
+
+        # 选择整行，允许多选
+        self.subtitle_table.setSelectionBehavior(
+            QAbstractItemView.SelectRows
+        )
+        self.subtitle_table.setSelectionMode(
+            QAbstractItemView.ExtendedSelection
+        )
+
+        # 隐藏网格线，使用更简洁的显示方式
+        self.subtitle_table.setShowGrid(False)
+
+        # 列宽设置
+        header = self.subtitle_table.horizontalHeader()
+        header.setStretchLastSection(True)
+        header.setSectionResizeMode(
             0, QHeaderView.Fixed
         )
-        self.subtitle_table.horizontalHeader().setSectionResizeMode(
+        header.setSectionResizeMode(
             1, QHeaderView.Fixed
         )
-        self.subtitle_table.setColumnWidth(0, 120)
-        self.subtitle_table.setColumnWidth(1, 120)
-
-        # 配置垂直表头
-        self.subtitle_table.verticalHeader().setVisible(True)  # 显示垂直表头
-        self.subtitle_table.verticalHeader().setDefaultAlignment(
-            Qt.AlignCenter  # type: ignore
-        )  # 居中对齐
-        self.subtitle_table.verticalHeader().setDefaultSectionSize(50)  # 行高
-        self.subtitle_table.verticalHeader().setMinimumWidth(20)  # 设置最小宽度
-
-        self.subtitle_table.setEditTriggers(
-            QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed  # type: ignore
+        header.setSectionResizeMode(
+            2, QHeaderView.Stretch
         )
-        self.subtitle_table.clicked.connect(self.on_subtitle_clicked)
-        # 添加右键菜单支持
-        self.subtitle_table.setContextMenuPolicy(Qt.CustomContextMenu)  # type: ignore
-        self.subtitle_table.customContextMenuRequested.connect(self.show_context_menu)
+        header.setSectionResizeMode(
+            3, QHeaderView.Stretch
+        )
+
+        self.subtitle_table.setColumnWidth(0, 115)
+        self.subtitle_table.setColumnWidth(1, 115)
+
+        # 表头样式
+        header.setFixedHeight(46)
+        header.setDefaultAlignment(Qt.AlignCenter)
+
+        # 行号与行高
+        vertical_header = self.subtitle_table.verticalHeader()
+        vertical_header.setVisible(True)
+        vertical_header.setDefaultAlignment(Qt.AlignCenter)
+        vertical_header.setDefaultSectionSize(72)
+        vertical_header.setMinimumWidth(42)
+
+        # 只允许双击编辑字幕内容
+        self.subtitle_table.setEditTriggers(
+            QAbstractItemView.DoubleClicked |
+            QAbstractItemView.EditKeyPressed
+        )
+
+
+        # 信号连接
+        self.subtitle_table.clicked.connect(
+            self.on_subtitle_clicked
+        )
+
+        # 右键菜单
+        self.subtitle_table.setContextMenuPolicy(
+            Qt.CustomContextMenu
+        )
+        self.subtitle_table.customContextMenuRequested.connect(
+            self.show_context_menu
+        )
+
         self.main_layout.addWidget(self.subtitle_table)
 
     def _setup_bottom_layout(self):
-        self.bottom_layout = QHBoxLayout()
-        self.progress_bar = ProgressBar(self)
-        self.status_label = BodyLabel(self.tr("请拖入字幕文件"), self)
-        self.status_label.setMinimumWidth(100)
-        self.status_label.setAlignment(Qt.AlignCenter)  # type: ignore
+        """设置底部任务状态栏"""
 
-        # 添加取消按钮
-        self.cancel_button = PushButton(self.tr("取消"), self, icon=FIF.CANCEL)
-        self.cancel_button.hide()  # 初始隐藏
-        self.cancel_button.clicked.connect(self.cancel_optimization)
+        self.bottom_layout = QHBoxLayout()
+        self.bottom_layout.setSpacing(12)
+        self.bottom_layout.setContentsMargins(4, 8, 4, 4)
+
+        # 进度条
+        self.progress_bar = ProgressBar(self)
+        self.progress_bar.setObjectName("subtitle_progress_bar")
+        self.progress_bar.setMinimumWidth(180)
+
+        # 状态文字
+        self.status_label = BodyLabel(
+            self.tr("等待导入字幕文件"), self
+        )
+        self.status_label.setObjectName("subtitle_status_label")
+        self.status_label.setMinimumWidth(160)
+        self.status_label.setAlignment(Qt.AlignCenter)
+
+        # 取消按钮
+        self.cancel_button = PushButton(
+            self.tr("取消处理"), self, icon=FIF.CANCEL
+        )
+        self.cancel_button.setObjectName("subtitle_cancel_button")
+        self.cancel_button.setFixedHeight(32)
+        self.cancel_button.hide()
+        self.cancel_button.clicked.connect(
+            self.cancel_optimization
+        )
 
         self.bottom_layout.addWidget(self.progress_bar, 1)
         self.bottom_layout.addWidget(self.status_label)
         self.bottom_layout.addWidget(self.cancel_button)
+
         self.main_layout.addLayout(self.bottom_layout)
 
     def _setup_signals(self) -> None:
@@ -500,28 +807,35 @@ class SubtitleInterface(QWidget):
         self.start_subtitle_optimization(need_create_task=False)
 
     def on_subtitle_optimization_finished(
-        self, video_path: str, output_path: str
+            self, video_path: str, output_path: str
     ) -> None:
+        """字幕优化完成"""
         self.start_button.setEnabled(True)
         self.cancel_button.hide()
         self.progress_bar.setValue(100)
+        self.status_label.setText(self.tr("字幕处理完成"))
+
         if self.task and self.task.need_next_task:
             self.finished.emit(video_path, output_path)
+
         InfoBar.success(
             self.tr("优化完成"),
-            self.tr("优化完成字幕..."),
+            self.tr("字幕优化已成功完成"),
             duration=INFOBAR_DURATION_SUCCESS,
             position=InfoBarPosition.BOTTOM,
-            parent=self.parent(),
+            parent=self,
         )
 
     def on_subtitle_optimization_error(self, error: str) -> None:
+        """字幕优化失败"""
         self.start_button.setEnabled(True)
-        self.cancel_button.hide()  # 隐藏取消按钮
+        self.cancel_button.hide()
         self.progress_bar.error()
+        self.status_label.setText(self.tr("字幕处理失败"))
+
         InfoBar.error(
             self.tr("优化失败"),
-            self.tr(error),
+            error,
             duration=INFOBAR_DURATION_ERROR,
             parent=self,
         )
@@ -581,7 +895,6 @@ class SubtitleInterface(QWidget):
         )
         if not file_path:
             return
-
         try:
             # 转换并保存字幕
             asr_data = ASRData.from_json(self.model._data)
@@ -764,7 +1077,6 @@ class SubtitleInterface(QWidget):
         merge_action.triggered.connect(lambda: self.merge_selected_rows(rows))
         delete_action.triggered.connect(lambda: self.delete_selected_rows(rows))
         retranslate_action.triggered.connect(lambda: self.retranslate_selected_rows(rows))
-
         # 显示菜单
         menu.exec(self.subtitle_table.viewport().mapToGlobal(pos))
 
@@ -801,7 +1113,6 @@ class SubtitleInterface(QWidget):
             "original_subtitle": merged_original,
             "translated_subtitle": merged_translated,
         }
-
         # 获取所有需要保留的键
         keys = list(data.keys())
         preserved_keys = keys[: rows[0]] + keys[rows[-1] + 1 :]
@@ -857,7 +1168,6 @@ class SubtitleInterface(QWidget):
         if hasattr(self, "_retranslate_thread") and self._retranslate_thread.isRunning():
             return True
         return False
-
     def retranslate_selected_rows(self, rows: List[int]) -> None:
         """重新翻译选中的字幕行"""
         if not rows or not self.model._data:
@@ -878,9 +1188,11 @@ class SubtitleInterface(QWidget):
             return
 
         self.start_button.setEnabled(False)
+        self.cancel_button.hide()  # 暂时不显示，等确认线程支持取消后再添加
         self.status_label.setText(self.tr("正在重新翻译..."))
         self.progress_bar.resume()
         self.progress_bar.reset()
+        self.progress_bar.setValue(0)
 
         file_name = Path(self.subtitle_path).name if self.subtitle_path else ""
         self._retranslate_thread = RetranslateThread(selected_data, config, file_name)
@@ -890,10 +1202,14 @@ class SubtitleInterface(QWidget):
         self._retranslate_thread.start()
 
     def _on_retranslate_finished(self, result: dict) -> None:
+        """重新翻译完成"""
         self.start_button.setEnabled(True)
+        self.cancel_button.hide()
+
         self.model.update_data(result)
         self.progress_bar.setValue(100)
         self.status_label.setText(self.tr("重新翻译完成"))
+
         InfoBar.success(
             self.tr("翻译完成"),
             self.tr("已更新选中行的翻译"),
@@ -902,9 +1218,13 @@ class SubtitleInterface(QWidget):
         )
 
     def _on_retranslate_error(self, error: str) -> None:
+        """重新翻译失败"""
         self.start_button.setEnabled(True)
+        self.cancel_button.hide()
+
         self.progress_bar.error()
         self.status_label.setText(self.tr("重新翻译失败"))
+
         InfoBar.error(
             self.tr("翻译失败"),
             error,
@@ -953,12 +1273,21 @@ class SubtitleInterface(QWidget):
                 parent=self,
             )
 
+
+
     def on_target_language_changed(self, language: str) -> None:
         """处理翻译语言变更"""
         for lang in TargetLanguage:
             if lang.value == language:
-                self.target_language_button.setText(lang.value)
                 cfg.set(cfg.target_language, lang)
+                self.target_language_button.setText(lang.value)
+
+                InfoBar.success(
+                    self.tr("语言已切换"),
+                    self.tr("当前翻译语言：") + lang.value,
+                    duration=INFOBAR_DURATION_INFO,
+                    parent=self,
+                )
                 break
 
     def on_subtitle_optimization_changed(self, checked: bool) -> None:
@@ -969,9 +1298,17 @@ class SubtitleInterface(QWidget):
     def on_subtitle_translation_changed(self, checked: bool) -> None:
         """处理字幕翻译开关变更"""
         cfg.set(cfg.need_translate, checked)
+
+        # 同步开关状态
         self.translate_button.setChecked(checked)
-        # 控制翻译语言选择按钮的启用状态
+
+        # 翻译关闭时，禁用目标语言选择
         self.target_language_button.setEnabled(checked)
+
+        # 更新字幕表格最后一列的表头
+        self.model.headerDataChanged.emit(
+            Qt.Horizontal, 3, 3
+        )
 
     def on_subtitle_layout_changed(self, layout: str) -> None:
         """处理字幕排布变更"""
@@ -1027,7 +1364,6 @@ class PromptDialog(MessageBoxBase):
         # 在点击确定按钮时保存提示文本到配置
         prompt_text = self.text_edit.toPlainText()
         cfg.set(cfg.custom_prompt_text, prompt_text)
-
 
 if __name__ == "__main__":
     QApplication.setHighDpiScaleFactorRoundingPolicy(

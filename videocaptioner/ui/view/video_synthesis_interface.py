@@ -62,15 +62,27 @@ class VideoSynthesisInterface(QWidget):
 
     def setup_ui(self):
         self.main_layout = QVBoxLayout(self)
-        self.main_layout.setSpacing(20)
+        self.main_layout.setContentsMargins(22, 18, 22, 18)
+        self.main_layout.setSpacing(18)
 
         # 创建顶部布局
         top_layout = QHBoxLayout()
 
         # 添加顶部命令栏
         self.command_bar = CommandBar(self)
-        self.command_bar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)  # type: ignore
-        top_layout.addWidget(self.command_bar, 1)  # 设置stretch为1，使其尽可能占用空间
+        self.command_bar.setObjectName("synthesis_command_bar")
+        self.command_bar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+
+        # 顶部命令栏外层容器
+        self.command_container = QWidget(self)
+        self.command_container.setObjectName("synthesis_command_container")
+
+        command_layout = QHBoxLayout(self.command_container)
+        command_layout.setContentsMargins(6, 5, 6, 5)
+        command_layout.setSpacing(0)
+        command_layout.addWidget(self.command_bar)
+
+        top_layout.addWidget(self.command_container, 1)
 
         # 设置命令栏
         self._setup_command_bar()
@@ -79,25 +91,34 @@ class VideoSynthesisInterface(QWidget):
         self.synthesize_button = PrimaryPushButton(
             self.tr("开始合成"), self, icon=FIF.PLAY
         )
-        self.synthesize_button.setFixedHeight(34)
+        self.synthesize_button.setObjectName("synthesis_start_button")
+        self.synthesize_button.setFixedHeight(42)
+        self.synthesize_button.setMinimumWidth(125)
         top_layout.addWidget(self.synthesize_button)
 
         self.main_layout.addLayout(top_layout)
 
         # 配置卡片
         self.config_card = CardWidget(self)
+        self.config_card.setObjectName("synthesis_config_card")
+
         self.config_layout = QVBoxLayout(self.config_card)
-        self.config_layout.setContentsMargins(20, 20, 20, 20)
-        self.config_layout.setSpacing(20)
+        self.config_layout.setContentsMargins(24, 28, 24, 28)
+        self.config_layout.setSpacing(24)
 
         # 字幕文件选择
         self.subtitle_layout = QHBoxLayout()
         self.subtitle_layout.setSpacing(15)
         self.subtitle_label = BodyLabel(self.tr("字幕文件"), self)
+        self.subtitle_label.setObjectName("synthesis_field_label")
+
         self.subtitle_input = LineEdit(self)
+        self.subtitle_input.setObjectName("synthesis_file_input")
         self.subtitle_input.setPlaceholderText(self.tr("选择或者拖拽字幕文件"))
         self.subtitle_input.setAcceptDrops(True)  # 启用拖放
         self.subtitle_button = PushButton(self.tr("浏览"))
+        self.subtitle_button.setObjectName("synthesis_browse_button")
+        self.subtitle_button.setFixedHeight(38)
         self.subtitle_layout.addWidget(self.subtitle_label)
         self.subtitle_layout.addWidget(self.subtitle_input)
         self.subtitle_layout.addWidget(self.subtitle_button)
@@ -107,10 +128,15 @@ class VideoSynthesisInterface(QWidget):
         self.video_layout = QHBoxLayout()
         self.video_layout.setSpacing(15)
         self.video_label = BodyLabel(self.tr("视频文件"), self)
+        self.video_label.setObjectName("synthesis_field_label")
+
         self.video_input = LineEdit(self)
+        self.video_input.setObjectName("synthesis_file_input")
         self.video_input.setPlaceholderText(self.tr("选择或者拖拽视频文件"))
         self.video_input.setAcceptDrops(True)  # 启用拖放
         self.video_button = PushButton(self.tr("浏览"))
+        self.video_button.setObjectName("synthesis_browse_button")
+        self.video_button.setFixedHeight(38)
         self.video_layout.addWidget(self.video_label)
         self.video_layout.addWidget(self.video_input)
         self.video_layout.addWidget(self.video_button)
@@ -123,7 +149,10 @@ class VideoSynthesisInterface(QWidget):
         # 底部进度条和状态信息
         self.bottom_layout = QHBoxLayout()
         self.progress_bar = ProgressBar(self)
+        self.progress_bar.setObjectName("synthesis_progress_bar")
+
         self.status_label = BodyLabel(self.tr("就绪"), self)
+        self.status_label.setObjectName("synthesis_status_label")
         self.status_label.setMinimumWidth(100)  # 设置最小宽度
         self.status_label.setAlignment(Qt.AlignCenter)  # type: ignore  # 设置文本居中对齐
         self.bottom_layout.addWidget(self.progress_bar, 1)  # 进度条使用剩余空间
@@ -212,6 +241,133 @@ class VideoSynthesisInterface(QWidget):
         self.command_bar.addAction(folder_action)
 
     def setup_style(self):
+        # 合成页面统一深色主题
+        self.setStyleSheet("""
+            QWidget#VideoSynthesisInterface {
+                background-color: #1d2024;
+            }
+
+            /* 顶部命令栏背景 */
+            QWidget#synthesis_command_container {
+                background-color: #25292e;
+                border: 1px solid #424950;
+                border-radius: 10px;
+            }
+
+            /* 命令栏按钮 */
+            QWidget#synthesis_command_container QToolButton {
+                color: #dce2e8;
+                background-color: transparent;
+                border: none;
+                border-radius: 7px;
+                padding: 7px 10px;
+            }
+
+            QWidget#synthesis_command_container QToolButton:hover {
+                background-color: #3b4249;
+                color: #ffffff;
+            }
+
+            QWidget#synthesis_command_container QToolButton:pressed {
+                background-color: #185b45;
+                color: #ffffff;
+            }
+
+            QWidget#synthesis_command_container QToolButton:checked {
+                background-color: #185b45;
+                color: #42e6a5;
+                border: 1px solid #278b68;
+            }
+
+            /* 开始合成按钮 */
+            QPushButton#synthesis_start_button {
+                background-color: #25b982;
+                color: #10251d;
+                border: none;
+                border-radius: 9px;
+                padding: 8px 18px;
+                font-weight: 600;
+            }
+
+            QPushButton#synthesis_start_button:hover {
+                background-color: #39d99a;
+            }
+
+            QPushButton#synthesis_start_button:pressed {
+                background-color: #1c9f6e;
+            }
+
+            QPushButton#synthesis_start_button:disabled {
+                background-color: #3b5149;
+                color: #a8b7b0;
+            }
+
+            /* 文件配置卡片 */
+            QWidget#synthesis_config_card {
+                background-color: #25292e;
+                border: 1px solid #383f47;
+                border-radius: 12px;
+            }
+
+            /* 文件选择标签 */
+            QLabel#synthesis_field_label {
+                color: #dce2e8;
+                font-size: 14px;
+                font-weight: 600;
+            }
+
+            /* 文件路径输入框 */
+            QLineEdit#synthesis_file_input {
+                color: #e5e9ed;
+                background-color: #202328;
+                border: 1px solid #414951;
+                border-radius: 8px;
+                padding: 8px 12px;
+                selection-background-color: #185b45;
+                min-height: 22px;
+            }
+
+            QLineEdit#synthesis_file_input:hover {
+                border: 1px solid #59636d;
+            }
+
+            QLineEdit#synthesis_file_input:focus {
+                border: 1px solid #35b987;
+            }
+
+            /* 浏览按钮 */
+            QPushButton#synthesis_browse_button {
+                background-color: #353b42;
+                color: #e1e5e9;
+                border: 1px solid #4a525b;
+                border-radius: 8px;
+                padding: 6px 18px;
+            }
+
+            QPushButton#synthesis_browse_button:hover {
+                background-color: #454e57;
+                color: #ffffff;
+            }
+
+            /* 进度条 */
+            QProgressBar#synthesis_progress_bar {
+                background-color: #34393f;
+                border: none;
+                border-radius: 4px;
+                text-align: center;
+            }
+
+            QProgressBar#synthesis_progress_bar::chunk {
+                background-color: #35d69a;
+                border-radius: 4px;
+            }
+
+            /* 状态文字 */
+            QLabel#synthesis_status_label {
+                color: #aeb5bd;
+                padding: 4px 8px;
+            }
+        """)
         self.subtitle_input.focusOutEvent = lambda e: super(
             LineEdit, self.subtitle_input
         ).focusOutEvent(e)

@@ -63,6 +63,8 @@ class VideoInfoCard(CardWidget):
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
+        self.setObjectName("TranscriptionInterface")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         self.setup_ui()
         self.setup_signals()
         self.task: Optional[TranscribeTask] = None
@@ -71,7 +73,9 @@ class VideoInfoCard(CardWidget):
         self.selected_audio_track_index = 0  # 默认选择第一条音轨
 
     def setup_ui(self) -> None:
-        self.setFixedHeight(150)
+        self.setObjectName("transcription_video_card")
+        self.setFixedHeight(160)
+
         self.main_layout = QHBoxLayout(self)
         self.main_layout.setContentsMargins(20, 15, 20, 15)
         self.main_layout.setSpacing(20)
@@ -84,8 +88,8 @@ class VideoInfoCard(CardWidget):
         default_thumbnail_path = os.path.join(DEFAULT_THUMBNAIL_PATH)
 
         self.video_thumbnail = QLabel(self)
+        self.video_thumbnail.setObjectName("transcription_thumbnail")
         self.video_thumbnail.setFixedSize(208, 117)
-        self.video_thumbnail.setStyleSheet("background-color: #1E1F22;")
         self.video_thumbnail.setAlignment(Qt.AlignCenter)  # type: ignore
         pixmap = QPixmap(default_thumbnail_path).scaled(
             self.video_thumbnail.size(),
@@ -101,6 +105,7 @@ class VideoInfoCard(CardWidget):
         self.info_layout.setSpacing(10)
 
         self.video_title = BodyLabel(self.tr("请拖入音频或视频文件"), self)
+        self.video_title.setObjectName("transcription_video_title")
         self.video_title.setFont(QFont("Microsoft YaHei", 14, QFont.Bold))
         self.video_title.setWordWrap(True)
         self.info_layout.addWidget(self.video_title, alignment=Qt.AlignTop)  # type: ignore
@@ -130,6 +135,7 @@ class VideoInfoCard(CardWidget):
 
     def create_pill_button(self, text: str, width: int) -> PillPushButton:
         button = PillPushButton(text, self)
+        button.setObjectName("transcription_info_pill")
         button.setCheckable(False)
         setFont(button, 11)
         # button.setFixedWidth(width)
@@ -139,7 +145,11 @@ class VideoInfoCard(CardWidget):
     def setup_button_layout(self) -> None:
         self.button_layout = QVBoxLayout()
         self.open_folder_button = PushButton(self.tr("打开文件夹"), self)
+        self.open_folder_button.setObjectName("transcription_open_folder_button")
+        self.open_folder_button.setFixedHeight(38)
         self.start_button = PrimaryPushButton(self.tr("开始转录"), self)
+        self.start_button.setObjectName("transcription_start_button")
+        self.start_button.setFixedHeight(38)
         self.button_layout.addWidget(self.open_folder_button)
         self.button_layout.addWidget(self.start_button)
 
@@ -358,12 +368,14 @@ class TranscriptionInterface(QWidget):
         self._init_ui()
         self._setup_signals()
         self._set_value()
+        self._setup_style()
 
     def _init_ui(self) -> None:
         """初始化UI"""
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setObjectName("main_layout")
-        self.main_layout.setSpacing(20)
+        self.main_layout.setContentsMargins(22, 18, 22, 18)
+        self.main_layout.setSpacing(18)
 
         # 添加命令栏
         self._setup_command_bar()
@@ -378,7 +390,8 @@ class TranscriptionInterface(QWidget):
     def _setup_command_bar(self):
         """设置命令栏"""
         self.command_bar = CommandBar(self)
-        self.command_bar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)  # type: ignore
+        self.command_bar.setObjectName("transcription_command_bar")
+        self.command_bar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.command_bar.setFixedHeight(40)
 
         # 添加打开文件按钮
@@ -425,7 +438,16 @@ class TranscriptionInterface(QWidget):
             Action(FluentIcon.SETTING, "", triggered=self._show_output_settings)
         )
 
-        self.main_layout.addWidget(self.command_bar)
+        # 使用普通 QWidget 包裹命令栏，保证背景和圆角样式正常显示
+        self.command_container = QWidget(self)
+        self.command_container.setObjectName("transcription_command_container")
+
+        command_layout = QHBoxLayout(self.command_container)
+        command_layout.setContentsMargins(6, 5, 6, 5)
+        command_layout.setSpacing(0)
+        command_layout.addWidget(self.command_bar)
+
+        self.main_layout.addWidget(self.command_container)
 
     def _setup_signals(self) -> None:
         """设置信号连接"""
@@ -443,6 +465,117 @@ class TranscriptionInterface(QWidget):
         signalBus.transcription_model_changed.connect(
             self.on_transcription_model_changed
         )
+
+    def _setup_style(self):
+        self.setStyleSheet("""
+            QWidget {
+                color: #e1e5e9;
+            }
+
+            QWidget#TranscriptionInterface {
+                background-color: #1d2024;
+            }
+
+            QWidget#transcription_command_container {
+                background-color: #25292e;
+                border: 1px solid #424950;
+                border-radius: 10px;
+            }
+
+            QWidget#transcription_command_container QToolButton {
+                color: #dce2e8;
+                background-color: transparent;
+                border: none;
+                border-radius: 7px;
+                padding: 7px 10px;
+            }
+
+            QWidget#transcription_command_container QToolButton:hover {
+                background-color: #3b4249;
+                color: #ffffff;
+            }
+
+            QWidget#transcription_command_container QToolButton:pressed {
+                background-color: #185b45;
+                color: #ffffff;
+            }
+
+            QWidget#transcription_command_container QPushButton {
+                color: #dce2e8;
+                background-color: transparent;
+                border: none;
+                border-radius: 7px;
+                padding: 6px 10px;
+            }
+
+            QWidget#transcription_command_container QPushButton:hover {
+                background-color: #3b4249;
+            }
+
+            QWidget#transcription_command_container QPushButton:pressed {
+                background-color: #185b45;
+            }
+
+            QLabel#transcription_video_title {
+                color: #f0f2f5;
+                font-size: 16px;
+                font-weight: 600;
+            }
+
+            QLabel#transcription_thumbnail {
+                background-color: #202328;
+                border: 1px solid #414951;
+                border-radius: 8px;
+            }
+
+            QPushButton#transcription_info_pill {
+                color: #bfc8d1;
+                background-color: #30363d;
+                border: 1px solid #424b55;
+                border-radius: 12px;
+                padding: 5px 10px;
+            }
+
+            QPushButton#transcription_info_pill:hover {
+                background-color: #3b444d;
+                color: #ffffff;
+            }
+
+            QPushButton#transcription_open_folder_button {
+                color: #e1e5e9;
+                background-color: #353b42;
+                border: 1px solid #4a525b;
+                border-radius: 8px;
+                padding: 6px 12px;
+            }
+
+            QPushButton#transcription_open_folder_button:hover {
+                background-color: #454e57;
+                color: #ffffff;
+            }
+
+            QPushButton#transcription_start_button {
+                color: #10251d;
+                background-color: #25b982;
+                border: none;
+                border-radius: 8px;
+                padding: 6px 12px;
+                font-weight: 600;
+            }
+
+            QPushButton#transcription_start_button:hover {
+                background-color: #39d99a;
+            }
+
+            QPushButton#transcription_start_button:pressed {
+                background-color: #1c9f6e;
+            }
+
+            QPushButton#transcription_start_button:disabled {
+                color: #a8b7b0;
+                background-color: #3b5149;
+            }
+        """)
 
     def _show_output_settings(self):
         """显示转录设置对话框"""
