@@ -53,9 +53,11 @@ from videocaptioner.core.translate.types import TargetLanguage
 from videocaptioner.core.utils.platform_utils import open_folder, reveal_in_explorer
 from videocaptioner.ui.common.config import cfg
 from videocaptioner.ui.common.signal_bus import signalBus
+from videocaptioner.ui.common.studio_theme import DARK, LIGHT, EmptyTableState, polish_dialog
 from videocaptioner.ui.components.SubtitleSettingDialog import SubtitleSettingDialog
 from videocaptioner.ui.task_factory import TaskFactory
 from videocaptioner.ui.thread.subtitle_thread import RetranslateThread, SubtitleThread
+
 
 class SubtitleTableModel(QAbstractTableModel):
     def __init__(self, data: Union[str, Dict[str, Any]] = ""):
@@ -206,164 +208,15 @@ class SubtitleInterface(QWidget):
     def _init_ui(self):
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setObjectName("main_layout")
-        self.main_layout.setContentsMargins(22, 18, 22, 18)
+        self.main_layout.setContentsMargins(0, 0, 0, 0)
         self.main_layout.setSpacing(16)
 
         self._setup_top_layout()
         self._setup_subtitle_table()
         self._setup_bottom_layout()
     def _apply_subtitle_theme(self) -> None:
-        """统一字幕编辑页的深色主题与绿色强调色，不改变全局页面样式。"""
-        self.setStyleSheet(self.styleSheet() + """
-            QTableView#subtitle_table {
-                background-color: #202225;
-                alternate-background-color: #25282c;
-                color: #e7e9ec;
-                border: 1px solid #383c42;
-                border-radius: 10px;
-                gridline-color: transparent;
-                selection-background-color: #185b45;
-                selection-color: #ffffff;
-                outline: 0;
-                padding: 4px;
-            }
-            QTableView#subtitle_table::item {
-                padding: 9px 10px;
-                border: none;
-                border-bottom: 1px solid #30343a;
-            }
-            QTableView#subtitle_table::item:hover {
-                background-color: #2c3433;
-            }
-            QTableView#subtitle_table::item:selected {
-                background-color: #185b45;
-                color: #ffffff;
-            }
-            QHeaderView::section {
-                background-color: #292d32;
-                color: #c9cdd2;
-                border: none;
-                border-bottom: 1px solid #41464d;
-                padding: 8px 10px;
-                font-weight: 600;
-            }
-            QTableCornerButton::section {
-                background-color: #292d32;
-                border: none;
-                border-bottom: 1px solid #41464d;
-            }
-            QLabel#subtitle_status_label {
-                color: #aeb5bd;
-                padding: 4px 2px;
-            }
-            QProgressBar#subtitle_progress_bar {
-                background-color: #34393f;
-                border: none;
-                border-radius: 4px;
-                text-align: center;
-            }
-            QProgressBar#subtitle_progress_bar::chunk {
-                background-color: #35d69a;
-                border-radius: 4px;
-            }
-    QPushButton#subtitle_start_button {
-        background-color: #25b982;
-        color: #10251d;
-        border: none;
-        border-radius: 8px;
-        padding: 7px 16px;
-        font-weight: 600;
-    }
-    QPushButton#subtitle_start_button:hover {
-        background-color: #39d99a;
-    }
-    QPushButton#subtitle_start_button:pressed {
-        background-color: #1c9f6e;
-    }
-    QPushButton#subtitle_start_button:disabled {
-        background-color: #3b5149;
-        color: #a8b7b0;
-    }
-    QPushButton#subtitle_cancel_button {
-        background-color: #393d43;
-        color: #e1e4e8;
-        border: 1px solid #4b5159;
-        border-radius: 7px;
-        padding: 6px 14px;
-    }
-    QPushButton#subtitle_cancel_button:hover {
-        background-color: #494e55;
-    }
-    /* 第一层和第二层工具栏按钮 */
-QWidget#file_bar_container QToolButton,
-QWidget#operation_bar_container QToolButton {
-    color: #dce2e8;
-    background-color: transparent;
-    border: none;
-    border-radius: 7px;
-    padding: 7px 10px;
-    spacing: 6px;
-}
-
-QWidget#file_bar_container QToolButton:hover,
-QWidget#operation_bar_container QToolButton:hover {
-    background-color: #3b4249;
-    color: #ffffff;
-}
-
-QWidget#file_bar_container QToolButton:pressed,
-QWidget#operation_bar_container QToolButton:pressed {
-    background-color: #185b45;
-    color: #ffffff;
-}
-
-/* 字幕校正、字幕翻译的选中状态 */
-QWidget#operation_bar_container QToolButton:checked {
-    background-color: #185b45;
-    color: #42e6a5;
-    border: 1px solid #278b68;
-}
-
-QWidget#operation_bar_container QToolButton:checked:hover {
-    background-color: #216c51;
-}
-
-/* 工具栏中的下拉箭头区域 */
-QWidget#file_bar_container QToolButton::menu-indicator,
-QWidget#operation_bar_container QToolButton::menu-indicator {
-    image: none;
-}
-    QScrollBar:vertical {
-        background: transparent;
-        width: 10px;
-        margin: 2px;
-    }
-    QScrollBar::handle:vertical {
-        background: #50565e;
-        min-height: 28px;
-        border-radius: 4px;
-    }
-    QScrollBar::handle:vertical:hover {
-        background: #68717b;
-    }
-    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-        height: 0px;
-    }
-    QScrollBar:horizontal {
-        background: transparent;
-        height: 10px;
-        margin: 2px;
-    }
-    QScrollBar::handle:horizontal {
-        background: #50565e;
-        min-width: 28px;
-        border-radius: 4px;
-    }
-    QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
-        width: 0px;
-    }
-    
-""")
+        self.file_bar_container.setAttribute(Qt.WA_StyledBackground)
+        self.operation_bar_container.setAttribute(Qt.WA_StyledBackground)
 
     def set_values(self):
         self.layout_button.setText(
@@ -387,12 +240,6 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
         # ==================== 第一层：文件与显示操作 ====================
         self.command_bar = CommandBar(self)
         self.command_bar.setObjectName("file_command_bar")
-        self.command_bar.setStyleSheet("""
-            CommandBar {
-                background-color: transparent;
-                border: none;
-            }
-        """)
         self.command_bar.setToolButtonStyle(
             Qt.ToolButtonTextBesideIcon
         )
@@ -484,25 +331,12 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
         file_bar_layout.setSpacing(0)
         file_bar_layout.addWidget(self.command_bar)
 
-        self.file_bar_container.setStyleSheet("""
-            QWidget#file_bar_container {
-                background-color: #25292e;
-                border: 1px solid #424950;
-                border-radius: 10px;
-            }
-        """)
 
         container_layout.addWidget(self.file_bar_container)
 
         # ==================== 第二层：字幕优化与翻译 ====================
         self.operation_bar = CommandBar(self)
         self.operation_bar.setObjectName("operation_command_bar")
-        self.operation_bar.setStyleSheet("""
-            CommandBar {
-                background-color: transparent;
-                border: none;
-            }
-        """)
         self.operation_bar.setToolButtonStyle(
             Qt.ToolButtonTextBesideIcon
         )
@@ -572,23 +406,10 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
         operation_layout.setSpacing(0)
         operation_layout.addWidget(self.operation_bar)
 
-        self.operation_bar_container.setStyleSheet("""
-            QWidget#operation_bar_container {
-                background-color: #292f35;
-                border: 1px solid #3b454b;
-                border-left: 3px solid #35d69a;
-                border-radius: 10px;
-            }
-        """)
 
         container_layout.addWidget(self.operation_bar_container)
 
         # 工具栏整体样式
-        self.top_container.setStyleSheet("""
-            QWidget {
-                background: transparent;
-            }
-        """)
 
         self.main_layout.addWidget(self.top_container)
 
@@ -600,10 +421,11 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
 
         self.model = SubtitleTableModel("")
         self.subtitle_table.setModel(self.model)
+        self.empty_state = EmptyTableState(self.subtitle_table, "还没有字幕", "点击上方「导入字幕」，或将字幕文件拖入此处")
 
         # 表格基础设置
         self.subtitle_table.setBorderVisible(True)
-        self.subtitle_table.setBorderRadius(8)
+        self.subtitle_table.setBorderRadius(12)
         self.subtitle_table.setWordWrap(True)
         self.subtitle_table.setAlternatingRowColors(True)
 
@@ -681,12 +503,14 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
         self.progress_bar = ProgressBar(self)
         self.progress_bar.setObjectName("subtitle_progress_bar")
         self.progress_bar.setMinimumWidth(180)
+        self.progress_bar.hide()
 
         # 状态文字
         self.status_label = BodyLabel(
             self.tr("等待导入字幕文件"), self
         )
         self.status_label.setObjectName("subtitle_status_label")
+        self.status_label.setProperty("role", "caption")
         self.status_label.setMinimumWidth(160)
         self.status_label.setAlignment(Qt.AlignCenter)
 
@@ -721,16 +545,17 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
 
     def show_prompt_dialog(self) -> None:
         dialog = PromptDialog(self)
+        polish_dialog(dialog)
         if dialog.exec_():
             self.custom_prompt_text = cfg.custom_prompt_text.value
             self._update_prompt_button_style()
 
     def _update_prompt_button_style(self) -> None:
         if self.custom_prompt_text.strip():
-            green_icon = FIF.DOCUMENT.colored(
-                QColor(76, 255, 165), QColor(76, 255, 165)
+            active_icon = FIF.DOCUMENT.colored(
+                QColor(LIGHT["accentText"]), QColor(DARK["accentText"])
             )
-            self.prompt_button.setIcon(green_icon)
+            self.prompt_button.setIcon(active_icon)
         else:
             self.prompt_button.setIcon(FIF.DOCUMENT)
 
@@ -765,6 +590,7 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
             )
             return
         self.start_button.setEnabled(False)
+        self.progress_bar.show()
         self.progress_bar.resume()
         self.progress_bar.reset()
         self.cancel_button.show()
@@ -992,6 +818,7 @@ QWidget#operation_bar_container QToolButton::menu-indicator {
     def show_subtitle_settings(self) -> None:
         """显示字幕设置对话框"""
         dialog = SubtitleSettingDialog(self.window())
+        polish_dialog(dialog)
         dialog.exec_()
 
     def show_video_player(self) -> None:
@@ -1330,19 +1157,8 @@ class PromptDialog(MessageBoxBase):
 
         # 添加文本编辑框
         self.text_edit = TextEdit(self)
-        self.text_edit.setPlaceholderText(
-            self.tr(
-                "请输入文稿提示（辅助校正字幕和翻译）\n\n"
-                "支持以下内容:\n"
-                "1. 术语表 - 专业术语、人名、特定词语的修正对照表\n"
-                "示例:\n机器学习->Machine Learning\n马斯克->Elon Musk\n打call->应援\n\n"
-                "2. 原字幕文稿 - 视频的原有文稿或相关内容\n"
-                "示例: 完整的演讲稿、课程讲义等\n\n"
-                "3. 修正要求 - 内容相关的具体修正要求\n"
-                "示例: 统一人称代词、规范专业术语等\n\n"
-                "注意: 使用小型LLM模型时建议控制文稿在1千字内。对于不同字幕文件,请使用与该字幕相关的文稿提示。"
-            )
-        )
+        self.text_edit.setPlaceholderText(self.tr("添加术语、参考文稿或修正要求"))
+        self.text_edit.setToolTip(self.tr("例如：人名、专业术语、原始文稿。建议控制在 1000 字以内。"))
         self.text_edit.setText(cfg.custom_prompt_text.value)
 
         self.text_edit.setMinimumWidth(420)

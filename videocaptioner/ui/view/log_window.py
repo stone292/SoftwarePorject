@@ -1,25 +1,18 @@
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QTextCursor
-from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
-from qfluentwidgets import FluentStyleSheet, PushButton, TextEdit, isDarkTheme
+from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout
+from qfluentwidgets import PushButton, TextEdit, qconfig
 
-from videocaptioner.config import LOG_PATH, RESOURCE_PATH
+from videocaptioner.config import LOG_PATH
 from videocaptioner.core.utils.platform_utils import reveal_in_explorer
+from videocaptioner.ui.common.studio_theme import GlassBackdrop, polish_controls, shell_styles
 
 
-class LogWindow(QWidget):
+class LogWindow(GlassBackdrop):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("日志查看器")
         self.resize(800, 600)
-
-        FluentStyleSheet.FLUENT_WINDOW.apply(self)
-
-        theme = "dark" if isDarkTheme() else "light"
-        with open(
-            RESOURCE_PATH / "assets" / "qss" / theme / "demo.qss", encoding="utf-8"
-        ) as f:
-            self.setStyleSheet(f.read())
 
         # 设置为非模态对话框
         self.setWindowModality(Qt.NonModal)  # type: ignore
@@ -31,6 +24,8 @@ class LogWindow(QWidget):
         )
         # 创建主布局
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         # 创建顶部按钮布局
         top_layout = QHBoxLayout()
@@ -44,6 +39,10 @@ class LogWindow(QWidget):
         self.log_text = TextEdit(self)
         self.log_text.setReadOnly(True)
         layout.addWidget(self.log_text)
+
+        polish_controls(self)
+        self.setStyleSheet(shell_styles())
+        qconfig.themeChangedFinished.connect(lambda: self.setStyleSheet(shell_styles()))
 
         # 设置定时器用于更新日志
         self.timer = QTimer(self)
@@ -62,7 +61,7 @@ class LogWindow(QWidget):
             self.log_text.setPlainText(f"打开日志文件失败: {str(e)}")
 
         # 添加文件大小跟踪
-        self.last_position = self.log_file.tell()
+        self.last_position = self.log_file.tell() if self.log_file else 0
         self.max_lines = 100  # 最多显示100行
 
         self.auto_scroll = True  # 添加自动滚动标志

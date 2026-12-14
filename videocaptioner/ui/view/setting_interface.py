@@ -1,12 +1,10 @@
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
-from PyQt5.QtWidgets import QFileDialog, QLabel, QWidget
+from PyQt5.QtWidgets import QFileDialog, QLabel, QVBoxLayout, QWidget
 from qfluentwidgets import (
     ComboBoxSettingCard,
-    CustomColorSettingCard,
     ExpandLayout,
     HyperlinkCard,
     InfoBar,
-    OptionsSettingCard,
     PushSettingCard,
     RangeSettingCard,
     ScrollArea,
@@ -14,7 +12,6 @@ from qfluentwidgets import (
     SettingCardGroup,
     SwitchSettingCard,
     setTheme,
-    setThemeColor,
 )
 from qfluentwidgets import FluentIcon as FIF
 
@@ -30,11 +27,12 @@ from videocaptioner.core.llm.check_llm import check_llm_connection, get_availabl
 from videocaptioner.core.utils.cache import disable_cache, enable_cache
 from videocaptioner.ui.common.config import cfg
 from videocaptioner.ui.common.signal_bus import signalBus
+from videocaptioner.ui.common.studio_theme import WorkflowTabs
 from videocaptioner.ui.components.EditComboBoxSettingCard import EditComboBoxSettingCard
 from videocaptioner.ui.components.LineEditSettingCard import LineEditSettingCard
 
 
-class SettingInterface(ScrollArea):
+class SettingInterface(QWidget):
     """设置界面"""
 
     def __init__(self, parent=None):
@@ -54,6 +52,7 @@ class SettingInterface(ScrollArea):
         self.__initLayout()
         # 连接信号和槽
         self.__connectSignalToSlot()
+        self.show_section("services")
 
     def __initGroups(self):
         """初始化所有设置组"""
@@ -171,7 +170,7 @@ class SettingInterface(ScrollArea):
             cfg.cache_enabled,
             self.personalGroup,
         )
-        self.themeCard = OptionsSettingCard(
+        self.themeCard = ComboBoxSettingCard(
             cfg.themeMode,
             FIF.BRUSH,
             self.tr("应用主题"),
@@ -179,14 +178,7 @@ class SettingInterface(ScrollArea):
             texts=[self.tr("浅色"), self.tr("深色"), self.tr("使用系统设置")],
             parent=self.personalGroup,
         )
-        self.themeColorCard = CustomColorSettingCard(
-            cfg.themeColor,
-            FIF.PALETTE,
-            self.tr("主题颜色"),
-            self.tr("更改应用程序的主题颜色"),
-            self.personalGroup,
-        )
-        self.zoomCard = OptionsSettingCard(
+        self.zoomCard = ComboBoxSettingCard(
             cfg.dpiScale,
             FIF.ZOOM,
             self.tr("界面缩放"),
@@ -225,10 +217,11 @@ class SettingInterface(ScrollArea):
         self.saveGroup.addSettingCard(self.cacheEnabledCard)
 
         self.personalGroup.addSettingCard(self.themeCard)
-        self.personalGroup.addSettingCard(self.themeColorCard)
         self.personalGroup.addSettingCard(self.zoomCard)
         self.personalGroup.addSettingCard(self.languageCard)
 
+        self.savePathCard.setProperty("keepContent", True)
+        self.aboutCard.setProperty("keepContent", True)
         self.aboutGroup.addSettingCard(self.aboutCard)
 
     def __createLLMServiceCards(self):
@@ -517,10 +510,24 @@ class SettingInterface(ScrollArea):
 
     def __initWidget(self):
         self.resize(1000, 800)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # type: ignore
-        self.setViewportMargins(0, 80, 0, 20)
-        self.setWidget(self.scrollWidget)
-        self.setWidgetResizable(True)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 16, 24, 24)
+        layout.setSpacing(20)
+        self.sections = WorkflowTabs(self, shortcuts=False)
+        self.sections.setMaximumWidth(480)
+        self.setting_sections = {
+            "services": ("模型服务", [self.transcribeGroup, self.llmGroup, self.translate_serviceGroup]),
+            "processing": ("处理规则", [self.translateGroup, self.subtitleGroup]),
+            "application": ("应用设置", [self.saveGroup, self.personalGroup, self.aboutGroup]),
+        }
+        for key, (title, groups) in self.setting_sections.items():
+            self.sections.addItem(key, title, lambda checked=False, section=key: self.show_section(section))
+        layout.addWidget(self.sections, 0, Qt.AlignHCenter)
+        self.scrollArea = ScrollArea(self)
+        self.scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scrollArea.setWidget(self.scrollWidget)
+        self.scrollArea.setWidgetResizable(True)
+        layout.addWidget(self.scrollArea, 1)
         self.setObjectName("settingInterface")
 
         # 初始化样式表
@@ -544,17 +551,12 @@ class SettingInterface(ScrollArea):
                 border: none;
                 background-color: transparent;
             }
-            QLabel#settingLabel {
-                font: 33px 'Microsoft YaHei';
-                background-color: transparent;
-                color: white;
-            }
         """
         )
 
     def __initLayout(self):
         """初始化布局"""
-        self.settingLabel.move(36, 30)
+        self.settingLabel.hide()
 
         # 添加转录配置卡片
         self.transcribeGroup.addSettingCard(self.transcribeModelCard)
@@ -573,7 +575,7 @@ class SettingInterface(ScrollArea):
 
         # 将所有组添加到布局
         self.expandLayout.setSpacing(28)
-        self.expandLayout.setContentsMargins(36, 10, 36, 0)
+        self.expandLayout.setContentsMargins(0, 0, 8, 16)
         self.expandLayout.addWidget(self.transcribeGroup)
         self.expandLayout.addWidget(self.llmGroup)
         self.expandLayout.addWidget(self.translate_serviceGroup)
@@ -582,6 +584,17 @@ class SettingInterface(ScrollArea):
         self.expandLayout.addWidget(self.saveGroup)
         self.expandLayout.addWidget(self.personalGroup)
         self.expandLayout.addWidget(self.aboutGroup)
+
+    def show_section(self, key):
+        for section, (title, groups) in self.setting_sections.items():
+            for group in groups:
+                group.setVisible(section == key)
+        self.sections.setCurrentItem(key)
+        self.expandLayout.invalidate()
+        self.verticalScrollBar().setValue(0)
+
+    def verticalScrollBar(self):
+        return self.scrollArea.verticalScrollBar()
 
     def __connectSignalToSlot(self):
         """连接信号与槽"""
@@ -621,8 +634,9 @@ class SettingInterface(ScrollArea):
 
         # 个性化
         self.cacheEnabledCard.checkedChanged.connect(self.__onCacheEnabledChanged)
-        self.themeCard.optionChanged.connect(lambda ci: setTheme(cfg.get(ci)))
-        self.themeColorCard.colorChanged.connect(setThemeColor)
+        self.themeCard.comboBox.currentIndexChanged.connect(
+            lambda index: setTheme(cfg.get(cfg.themeMode))
+        )
 
         # 全局 signalBus
         self.transcribeModelCard.comboBox.currentTextChanged.connect(

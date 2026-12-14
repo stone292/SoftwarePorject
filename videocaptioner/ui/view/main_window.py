@@ -3,126 +3,234 @@ import os
 import shutil
 
 import psutil
-from PyQt5.QtCore import QSize
-from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QApplication
-from qfluentwidgets import FluentIcon as FIF
-from qfluentwidgets import (
-    FluentWindow,
-    InfoBar,
-    InfoBarPosition,
-    NavigationItemPosition,
-    SplashScreen,
+from PyQt5.QtCore import QSize, Qt
+from PyQt5.QtGui import QIcon, QKeySequence, QPixmap
+from PyQt5.QtWidgets import (
+    QApplication,
+    QButtonGroup,
+    QHBoxLayout,
+    QShortcut,
+    QStackedWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
 )
+from qfluentwidgets import FluentIcon as FIF
+from qfluentwidgets import InfoBar, InfoBarPosition, qconfig, setThemeColor
+from qframelesswindow import FramelessMainWindow, StandardTitleBar
 
 from videocaptioner.config import APP_DISPLAY_NAME, ASSETS_PATH
 from videocaptioner.core.constant import INFOBAR_DURATION_FOREVER
-from videocaptioner.ui.common.config import cfg
+from videocaptioner.ui.common.studio_theme import (
+    GlassBackdrop,
+    GlassPanel,
+    colors,
+    initialize_fonts,
+    label,
+    polish_controls,
+    shell_styles,
+    studio_font,
+    studio_icon,
+)
 from videocaptioner.ui.view.batch_process_interface import BatchProcessInterface
 from videocaptioner.ui.view.home_interface import HomeInterface
 from videocaptioner.ui.view.llm_logs_interface import LLMLogsInterface
 from videocaptioner.ui.view.setting_interface import SettingInterface
 from videocaptioner.ui.view.subtitle_style_interface import SubtitleStyleInterface
 
-LOGO_PATH = ASSETS_PATH / "logo.png"
 
-
-class MainWindow(FluentWindow):
+class MainWindow(FramelessMainWindow):
     def __init__(self):
         super().__init__()
-        self.initWindow()
+        self.setWindowTitle(APP_DISPLAY_NAME)
+        self.setWindowIcon(QIcon(str(ASSETS_PATH / "logo.png")))
+        self.resize(1240, 860)
+        self.setMinimumSize(1080, 760)
+        initialize_fonts()
+        self.setTitleBar(StandardTitleBar(self))
+        self.titleBar.setFixedHeight(40)
+        self.titleBar.setObjectName("studioTitleBar")
+        self.titleBar.setTitle(self.windowTitle())
+        self.titleBar.setIcon(self.windowIcon())
+        self.titleBar.minBtn.setAccessibleName("最小化")
+        self.titleBar.maxBtn.setAccessibleName("最大化或还原")
+        self.titleBar.closeBtn.setAccessibleName("关闭")
+        setThemeColor(colors()["accent"], save=False)
+        self._build_shell()
 
-        # 创建子界面
         self.homeInterface = HomeInterface(self)
         self.settingInterface = SettingInterface(self)
         self.subtitleStyleInterface = SubtitleStyleInterface(self)
         self.batchProcessInterface = BatchProcessInterface(self)
         self.llmLogsInterface = LLMLogsInterface(self)
-
-        # 初始化导航界面
         self.initNavigation()
-        self.splashScreen.finish()
-
-        # 检查系统依赖
+        polish_controls(self)
+        self.apply_theme()
+        qconfig.themeChangedFinished.connect(self.apply_theme)
+        qconfig.themeColorChanged.connect(self.apply_theme)
         self._check_ffmpeg()
-
-        # 注册退出处理， 清理进程
         atexit.register(self.stop)
 
+        desktop = QApplication.desktop().availableGeometry(self)
+        self.resize(min(self.width(), desktop.width()), min(self.height(), desktop.height() - 40))
+        self.move(desktop.center() - self.rect().center())
+
+    def _build_shell(self):
+        root = GlassBackdrop(self)
+        root.setObjectName("studioRoot")
+        self.setCentralWidget(root)
+        layout = QHBoxLayout(root)
+        layout.setContentsMargins(16, 48, 16, 16)
+        layout.setSpacing(12)
+
+        self.sidebar = GlassPanel(root, radius=28)
+        self.sidebar.setObjectName("studioSidebar")
+        self.sidebar.setFixedWidth(160)
+        self.sidebar_layout = QVBoxLayout(self.sidebar)
+        self.sidebar_layout.setContentsMargins(12, 12, 12, 12)
+        self.sidebar_layout.setSpacing(8)
+
+        mark = label("")
+        mark.setPixmap(QPixmap(str(ASSETS_PATH / "logo.png")).scaled(42, 42, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        mark.setAlignment(Qt.AlignCenter)
+        mark.setFixedSize(48, 48)
+        mark.setToolTip("智幕")
+        brand_row = QHBoxLayout()
+        brand_row.setContentsMargins(2, 4, 0, 12)
+        brand_row.setSpacing(8)
+        brand_row.addWidget(mark)
+        brand_row.addWidget(label("智幕", "brand"))
+        brand_row.addStretch()
+        self.sidebar_layout.addLayout(brand_row)
+        self.sidebar_layout.addSpacing(4)
+        self.nav_group = QButtonGroup(self)
+        self.nav_group.setExclusive(True)
+        self.nav_items = []
+        layout.addWidget(self.sidebar)
+
+        content = QWidget(root)
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
+        header = QWidget(content)
+        header.setObjectName("studioHeader")
+        header.setFixedHeight(56)
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(24, 8, 24, 8)
+        self.page_title = label("工作台", "pageTitle")
+        header_layout.addWidget(self.page_title)
+        header_layout.addStretch(1)
+        content_layout.addWidget(header)
+        self.stackedWidget = QStackedWidget(content)
+        self.stackedWidget.setObjectName("workspace")
+        content_layout.addWidget(self.stackedWidget, 1)
+        layout.addWidget(content, 1)
+
     def initNavigation(self):
-        """初始化导航栏"""
-        # 添加导航项
-        self.addSubInterface(self.homeInterface, FIF.HOME, self.tr("主页"))
-        self.addSubInterface(self.batchProcessInterface, FIF.VIDEO, self.tr("批量处理"))
-        self.addSubInterface(self.subtitleStyleInterface, FIF.FONT, self.tr("字幕样式"))
-        self.addSubInterface(self.llmLogsInterface, FIF.HISTORY, self.tr("请求日志"))
-
-        self.navigationInterface.addSeparator()
-
-        self.addSubInterface(
-            self.settingInterface,
-            FIF.SETTING,
-            self.tr("Settings"),
-            NavigationItemPosition.BOTTOM,
+        self._add_navigation(
+            self.homeInterface,
+            FIF.HOME,
+            "字幕工作台",
+            "导入、转录、编辑与合成，在一个工作空间完成。",
+        )
+        self._add_navigation(
+            self.batchProcessInterface,
+            FIF.VIDEO,
+            "批量处理",
+            "将多个媒体文件加入队列，统一安排处理。",
+        )
+        self._add_navigation(
+            self.subtitleStyleInterface,
+            FIF.FONT,
+            "字幕样式",
+            "调整字体、配色与排布，实时预览字幕效果。",
+        )
+        self._add_navigation(
+            self.llmLogsInterface, FIF.HISTORY, "请求日志", "查看模型调用记录、耗时与处理详情。"
+        )
+        self.sidebar_layout.addStretch(1)
+        self._add_navigation(
+            self.settingInterface, FIF.SETTING, "偏好设置", "管理识别模型、翻译服务与输出选项。"
         )
 
-        # 设置默认界面
         self.switchTo(self.homeInterface)
 
+        for index in range(4):
+            shortcut = QShortcut(QKeySequence(f"Ctrl+{index + 1}"), self)
+            shortcut.activated.connect(lambda i=index: self.show_stage(i))
+        QShortcut(QKeySequence("Ctrl+N"), self).activated.connect(self.show_import)
+        QShortcut(QKeySequence("Ctrl+,"), self).activated.connect(
+            lambda: self.switchTo(self.settingInterface)
+        )
+
+    def _add_navigation(self, page, icon, title, description):
+        self.stackedWidget.addWidget(page)
+        button = QToolButton(self.sidebar)
+        button.setProperty("studioNav", True)
+        button.setText("  " + title)
+        button.setToolTip(title)
+        button.setAccessibleName(title)
+        button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        button.setIconSize(QSize(28, 28))
+        button.setFixedSize(136, 46)
+        button.setCheckable(True)
+        button.setCursor(Qt.PointingHandCursor)
+        self.nav_group.addButton(button)
+        button.clicked.connect(lambda: self.switchTo(page))
+        self.sidebar_layout.addWidget(button)
+        self.nav_items.append((page, button, icon, title, description))
+
     def switchTo(self, interface):
-        self.setWindowTitle(interface.windowTitle() or APP_DISPLAY_NAME)
-        self.stackedWidget.setCurrentWidget(interface, popOut=False)
+        current = self.stackedWidget.currentWidget()
+        if current is not None and current is not interface:
+            for message in current.findChildren(InfoBar):
+                message.close()
+        self.stackedWidget.setCurrentWidget(interface)
+        for page, button, icon, title, description in self.nav_items:
+            if page is interface:
+                button.setChecked(True)
+                self.page_title.setText("工作台" if page is self.homeInterface else title)
+        self._refresh_icons()
 
-    def initWindow(self):
-        """初始化窗口"""
-        self.resize(1050, 800)
-        self.setMinimumWidth(700)
-        self.setWindowIcon(QIcon(str(LOGO_PATH)))
-        self.setWindowTitle(APP_DISPLAY_NAME)
+    def show_import(self):
+        self.show_stage(0)
 
-        self.setMicaEffectEnabled(cfg.get(cfg.micaEnabled))
+    def show_stage(self, index):
+        self.switchTo(self.homeInterface)
+        self.homeInterface.stackedWidget.setCurrentIndex(index)
 
-        # 创建启动画面
-        self.splashScreen = SplashScreen(self.windowIcon(), self)
-        self.splashScreen.setIconSize(QSize(106, 106))
-        self.splashScreen.raise_()
+    def _refresh_icons(self):
+        for page, button, icon, title, description in self.nav_items:
+            button.setIcon(studio_icon(icon, size=28, selected=button.isChecked()))
 
-        # 设置窗口位置, 居中
-        desktop = QApplication.desktop().availableGeometry()
-        w, h = desktop.width(), desktop.height()
-        self.move(w // 2 - self.width() // 2, h // 2 - self.height() // 2)
-
-        self.show()
-        QApplication.processEvents()
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if hasattr(self, "splashScreen"):
-            self.splashScreen.resize(self.size())
+    def apply_theme(self, *args):
+        polish_controls(self)
+        self.setStyleSheet(shell_styles())
+        self._refresh_icons()
+        self.homeInterface.refresh_theme()
+        self.titleBar.titleLabel.setFont(studio_font(12))
+        self.titleBar.titleLabel.setStyleSheet("background: transparent; padding: 0 4px;")
+        for button in (self.titleBar.minBtn, self.titleBar.maxBtn, self.titleBar.closeBtn):
+            button.setNormalColor(colors()["text"])
+        for button in (self.titleBar.minBtn, self.titleBar.maxBtn):
+            button.setHoverColor(colors()["text"])
+            button.setPressedColor(colors()["text"])
+        self.titleBar.raise_()
+        self.centralWidget().update()
 
     def closeEvent(self, event):
-        # 关闭所有子界面
-        # self.homeInterface.close()
-        # self.batchProcessInterface.close()
-        # self.subtitleStyleInterface.close()
-        # self.settingInterface.close()
         super().closeEvent(event)
-
-        # 强制退出应用程序
         QApplication.quit()
 
-        # 确保所有线程和进程都被终止 要是一些错误退出就不会处理了。
-        # import os
-        # os._exit(0)
-
     def stop(self):
-        # 找到 FFmpeg 进程并关闭
         process = psutil.Process(os.getpid())
         for child in process.children(recursive=True):
-            child.kill()
+            try:
+                child.kill()
+            except psutil.NoSuchProcess:
+                pass
 
     def _check_ffmpeg(self):
-        """检查 FFmpeg 是否已安装"""
         if shutil.which("ffmpeg") is None:
             InfoBar.warning(
                 self.tr("FFmpeg 未安装"),

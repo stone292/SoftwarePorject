@@ -1,7 +1,7 @@
 import os
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QFont
+from PyQt5.QtGui import QColor
 from PyQt5.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -17,6 +17,7 @@ from qfluentwidgets import (
     ComboBox,
     InfoBar,
     InfoBarPosition,
+    PrimaryPushButton,
     ProgressBar,
     PushButton,
     RoundMenu,
@@ -39,6 +40,7 @@ from videocaptioner.core.entities import (
     SupportedVideoFormats,
 )
 from videocaptioner.core.utils.platform_utils import open_folder
+from videocaptioner.ui.common.studio_theme import EmptyTableState, colors, studio_font
 from videocaptioner.ui.thread.batch_process_thread import (
     BatchProcessThread,
     BatchTask,
@@ -59,8 +61,8 @@ class BatchProcessInterface(QWidget):
     def init_ui(self):
         # 创建主布局
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(16, 16, 16, 16)
-        main_layout.setSpacing(8)
+        main_layout.setContentsMargins(24, 16, 24, 24)
+        main_layout.setSpacing(20)
 
         # 顶部控制区域
         top_layout = QHBoxLayout()
@@ -81,7 +83,7 @@ class BatchProcessInterface(QWidget):
 
         # 控制按钮
         self.add_file_btn = PushButton(self.tr("添加文件"), icon=FIF.ADD)
-        self.start_all_btn = PushButton(self.tr("开始处理"), icon=FIF.PLAY)
+        self.start_all_btn = PrimaryPushButton(self.tr("开始处理"), icon=FIF.PLAY)
         self.clear_btn = PushButton(self.tr("清空列表"), icon=FIF.DELETE)
 
         # 添加到顶部布局
@@ -105,11 +107,12 @@ class BatchProcessInterface(QWidget):
         self.task_table.setColumnWidth(2, 160)  # 状态列宽
 
         # 设置行高
-        self.task_table.verticalHeader().setDefaultSectionSize(40)  # 设置默认行高
+        self.task_table.verticalHeader().setDefaultSectionSize(56)  # 设置默认行高
 
         # 设置表格边框
         self.task_table.setBorderVisible(True)
         self.task_table.setBorderRadius(12)
+        self.empty_state = EmptyTableState(self.task_table, "处理队列为空", "添加多个文件，或将文件拖入这里开始批量处理")
 
         # 设置表格不可编辑
         self.task_table.setEditTriggers(QTableWidget.NoEditTriggers)
@@ -302,9 +305,7 @@ class BatchProcessInterface(QWidget):
         status = QTableWidgetItem(str(BatchTaskStatus.WAITING))
         status.setTextAlignment(Qt.AlignCenter)  # type: ignore
         status.setForeground(Qt.gray)  # type: ignore  # 设置字体颜色为灰色
-        font = QFont()
-        font.setBold(True)
-        status.setFont(font)
+        status.setFont(studio_font())
         self.task_table.setItem(row, 2, status)
 
     def show_context_menu(self, pos):
@@ -370,7 +371,7 @@ class BatchProcessInterface(QWidget):
         for row in range(self.task_table.rowCount()):
             if self.task_table.item(row, 0).toolTip() == file_path:
                 self.task_table.item(row, 2).setText(str(BatchTaskStatus.COMPLETED))
-                self.task_table.item(row, 2).setForeground(QColor("#13A10E"))
+                self.task_table.item(row, 2).setForeground(QColor(colors()["success"]))
                 break
 
     def start_all_tasks(self):

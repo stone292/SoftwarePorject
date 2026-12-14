@@ -1,9 +1,11 @@
 from typing import Optional
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
-from qfluentwidgets import SegmentedWidget
+from qfluentwidgets import InfoBar
 
 from videocaptioner.core.llm.context import generate_task_id
+from videocaptioner.ui.common.studio_theme import WorkflowTabs
 from videocaptioner.ui.task_factory import TaskFactory
 from videocaptioner.ui.view.subtitle_interface import SubtitleInterface
 from videocaptioner.ui.view.task_creation_interface import TaskCreationInterface
@@ -14,18 +16,15 @@ from videocaptioner.ui.view.video_synthesis_interface import VideoSynthesisInter
 class HomeInterface(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._previous_stage = None
         self._current_task_id: Optional[str] = None  # 当前流程的任务 ID
 
         # 设置对象名称和样式
         self.setObjectName("HomeInterface")
-        self.setStyleSheet(
-            """
-            HomeInterface{background: white}
-        """
-        )
+
 
         # 创建分段控件和堆叠控件
-        self.pivot = SegmentedWidget(self)
+        self.pivot = WorkflowTabs(self)
         self.pivot.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
 
         self.stackedWidget = QStackedWidget(self)
@@ -38,7 +37,7 @@ class HomeInterface(QWidget):
         self.video_synthesis_interface = VideoSynthesisInterface(self)
 
         self.addSubInterface(
-            self.task_creation_interface, "TaskCreationInterface", self.tr("任务创建")
+            self.task_creation_interface, "TaskCreationInterface", self.tr("导入媒体")
         )
         self.addSubInterface(
             self.transcription_interface, "TranscriptionInterface", self.tr("语音转录")
@@ -46,21 +45,25 @@ class HomeInterface(QWidget):
         self.addSubInterface(
             self.subtitle_optimization_interface,
             "SubtitleInterface",
-            self.tr("字幕优化与翻译"),
+            self.tr("字幕编辑"),
         )
         self.addSubInterface(
             self.video_synthesis_interface,
             "VideoSynthesisInterface",
-            self.tr("字幕视频合成"),
+            self.tr("视频合成"),
         )
 
-        self.vBoxLayout.addWidget(self.pivot)
+        self.pivot.setMaximumWidth(560)
+        self.vBoxLayout.addWidget(self.pivot, 0, Qt.AlignHCenter)
         self.vBoxLayout.addWidget(self.stackedWidget)
-        self.vBoxLayout.setContentsMargins(30, 10, 30, 30)
+        self.vBoxLayout.setContentsMargins(24, 16, 24, 24)
+        self.vBoxLayout.setSpacing(18)
+        self.task_creation_interface.stageRequested.connect(self.stackedWidget.setCurrentIndex)
 
         self.stackedWidget.currentChanged.connect(self.onCurrentIndexChanged)
         self.stackedWidget.setCurrentWidget(self.task_creation_interface)
         self.pivot.setCurrentItem("TaskCreationInterface")
+        self._previous_stage = self.task_creation_interface
 
         self.task_creation_interface.finished.connect(self.switch_to_transcription)
         self.transcription_interface.finished.connect(
@@ -114,10 +117,17 @@ class HomeInterface(QWidget):
         )
 
     def onCurrentIndexChanged(self, index):
+        if self._previous_stage is not None:
+            for message in self._previous_stage.findChildren(InfoBar):
+                message.close()
+        self._previous_stage = self.stackedWidget.widget(index)
         # 当堆叠控件的当前索引改变时，更新分段控件的当前项
         widget = self.stackedWidget.widget(index)
         if widget:
             self.pivot.setCurrentItem(widget.objectName())
+
+    def refresh_theme(self):
+        self.task_creation_interface.refresh_theme()
 
     def closeEvent(self, event):
         # 关闭事件，关闭所有子界面

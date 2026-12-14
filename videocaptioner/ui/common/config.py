@@ -302,6 +302,7 @@ class Config(QConfig):
     work_dir = ConfigItem("Save", "Work_Dir", WORK_PATH, FolderValidator())
 
     # ------------------- 软件页面配置 -------------------
+    appearanceVersion = ConfigItem("MainWindow", "AppearanceVersion", 0)
     micaEnabled = ConfigItem("MainWindow", "MicaEnabled", False, BoolValidator())
     dpiScale = OptionsConfigItem(
         "MainWindow",
@@ -329,6 +330,12 @@ class Config(QConfig):
 
 
 cfg = Config()
-cfg.themeMode.value = Theme.DARK
-cfg.themeColor.value = QColor("#ff28f08b")
+cfg.themeMode.value = Theme.LIGHT
+cfg.themeColor.value = QColor("#3e63dd")
 qconfig.load(SETTINGS_PATH, cfg)
+
+# Adopt the new appearance once, then retain the user's subsequent theme choices.
+if cfg.get(cfg.appearanceVersion) < 5:
+    cfg.set(cfg.themeMode, Theme.LIGHT)
+    cfg.set(cfg.themeColor, QColor("#3e63dd"))
+    cfg.set(cfg.appearanceVersion, 5)

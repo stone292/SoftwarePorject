@@ -9,14 +9,17 @@ from PyQt5.QtWidgets import QFileDialog, QHBoxLayout, QVBoxLayout, QWidget
 from qfluentwidgets import (
     BodyLabel,
     CardWidget,
+    ComboBox,
     ImageLabel,
     InfoBar,
     InfoBarPosition,
     LineEdit,
     MessageBoxBase,
+    PushButton,
     PushSettingCard,
     ScrollArea,
     SettingCardGroup,
+    ToolButton,
 )
 from qfluentwidgets import FluentIcon as FIF
 
@@ -29,6 +32,7 @@ from videocaptioner.core.subtitle.styles import RoundedBgStyle
 from videocaptioner.core.utils.platform_utils import open_folder
 from videocaptioner.ui.common.config import cfg
 from videocaptioner.ui.common.signal_bus import signalBus
+from videocaptioner.ui.common.studio_theme import polish_dialog
 from videocaptioner.ui.components.MySettingCard import (
     ColorSettingCard,
     ComboBoxSettingCard,
@@ -133,12 +137,16 @@ class SubtitleStyleInterface(QWidget):
 
         # 创建主布局
         self.hBoxLayout = QHBoxLayout(self)
+        self.hBoxLayout.setContentsMargins(24, 16, 24, 24)
+        self.hBoxLayout.setSpacing(20)
 
         # 初始化界面组件
         self._initSettingsArea()
         self._initPreviewArea()
         self._initSettingCards()
         self._initLayout()
+        for card in self.settingsWidget.findChildren(ComboBoxSettingCard):
+            card.comboBox.setMinimumWidth(140)
         self._initStyle()
 
         # 控制是否触发样式变更回调（加载样式时禁用）
@@ -153,9 +161,13 @@ class SubtitleStyleInterface(QWidget):
     def _initSettingsArea(self):
         """初始化左侧设置区域"""
         self.settingsScrollArea = ScrollArea()
-        self.settingsScrollArea.setFixedWidth(350)
+        self.settingsScrollArea.setMinimumWidth(360)
+        self.settingsScrollArea.setMaximumWidth(400)
+        self.settingsScrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.settingsWidget = QWidget()
         self.settingsLayout = QVBoxLayout(self.settingsWidget)
+        self.settingsLayout.setContentsMargins(0, 0, 8, 0)
+        self.settingsLayout.setSpacing(20)
         self.settingsScrollArea.setWidget(self.settingsWidget)
         self.settingsScrollArea.setWidgetResizable(True)
 
@@ -183,50 +195,34 @@ class SubtitleStyleInterface(QWidget):
         self.previewCard = CardWidget()
         self.previewLayout = QVBoxLayout(self.previewCard)
         self.previewLayout.setSpacing(16)
+        self.previewLayout.setContentsMargins(20, 20, 20, 20)
 
         # 顶部预览区域
         self.previewTopWidget = QWidget()
-        self.previewTopWidget.setFixedHeight(430)
+        self.previewTopWidget.setMinimumHeight(230)
         self.previewTopLayout = QVBoxLayout(self.previewTopWidget)
 
-        self.previewLabel = BodyLabel(self.tr("预览效果"))
         self.previewImage = ImageLabel()
         self.previewImage.setAlignment(Qt.AlignCenter)  # type: ignore
         self.previewTopLayout.addWidget(self.previewImage, 0, Qt.AlignCenter)  # type: ignore
         self.previewTopLayout.setAlignment(Qt.AlignVCenter)  # type: ignore
 
-        # 底部控件区域
-        self.previewBottomWidget = QWidget()
-        self.previewBottomLayout = QVBoxLayout(self.previewBottomWidget)
+        self.previewToolbar = QHBoxLayout()
+        self.previewToolbar.setSpacing(10)
+        self.styleNameComboBox = ComboBox(self.previewCard)
+        self.styleNameComboBox.setMinimumWidth(160)
+        self.styleNameComboBox.setAccessibleName(self.tr("字幕样式"))
+        self.styleNameComboBox.setToolTip(self.tr("字幕样式"))
+        self.newStyleButton = PushButton(FIF.ADD, self.tr("新建样式"), self.previewCard)
+        self.openStyleFolderButton = ToolButton(FIF.FOLDER, self.previewCard)
+        self.openStyleFolderButton.setToolTip(self.tr("打开样式文件夹"))
+        self.openStyleFolderButton.setAccessibleName(self.tr("打开样式文件夹"))
+        self.previewToolbar.addWidget(self.styleNameComboBox, 1)
+        self.previewToolbar.addWidget(self.newStyleButton)
+        self.previewToolbar.addWidget(self.openStyleFolderButton)
+        self.previewLayout.addLayout(self.previewToolbar)
+        self.previewLayout.addWidget(self.previewTopWidget, 1)
 
-        self.styleNameComboBox = ComboBoxSettingCard(
-            FIF.VIEW,  # type: ignore
-            self.tr("选择样式"),
-            self.tr("选择已保存的字幕样式"),
-            texts=[],  # type: ignore
-        )
-
-        self.newStyleButton = PushSettingCard(
-            self.tr("新建样式"),
-            FIF.ADD,
-            self.tr("新建样式"),
-            self.tr("基于当前样式新建预设"),
-        )
-
-        self.openStyleFolderButton = PushSettingCard(
-            self.tr("打开样式文件夹"),
-            FIF.FOLDER,
-            self.tr("打开样式文件夹"),
-            self.tr("在文件管理器中打开样式文件夹"),
-        )
-
-        self.previewBottomLayout.addWidget(self.styleNameComboBox)
-        self.previewBottomLayout.addWidget(self.newStyleButton)
-        self.previewBottomLayout.addWidget(self.openStyleFolderButton)
-
-        self.previewLayout.addWidget(self.previewTopWidget)
-        self.previewLayout.addWidget(self.previewBottomWidget)
-        self.previewLayout.addStretch(1)
 
     def _initSettingCards(self):
         """初始化所有设置卡片"""
@@ -501,8 +497,8 @@ class SubtitleStyleInterface(QWidget):
         self.settingsLayout.addStretch(1)
 
         # 添加左右两侧到主布局
+        self.hBoxLayout.addWidget(self.previewCard, 1)
         self.hBoxLayout.addWidget(self.settingsScrollArea)
-        self.hBoxLayout.addWidget(self.previewCard)
 
     def _initStyle(self):
         """初始化样式"""
@@ -530,7 +526,7 @@ class SubtitleStyleInterface(QWidget):
         self.layoutCard.comboBox.setCurrentText(cfg.subtitle_layout.value.value)
 
         # 设置字幕样式
-        self.styleNameComboBox.comboBox.setCurrentText(cfg.get(cfg.subtitle_style_name))
+        self.styleNameComboBox.setCurrentText(cfg.get(cfg.subtitle_style_name))
 
         # 获取字体列表（内置字体 + 系统字体）
         builtin_fonts = get_builtin_fonts()
@@ -748,7 +744,7 @@ class SubtitleStyleInterface(QWidget):
         cfg.set(cfg.rounded_bg_color, bg_color_hex)
 
         # 自动保存当前样式
-        current_style = self.styleNameComboBox.comboBox.currentText()
+        current_style = self.styleNameComboBox.currentText()
         if current_style:
             self.saveStyle(current_style)
 
@@ -777,10 +773,10 @@ class SubtitleStyleInterface(QWidget):
         target_mode = "rounded" if is_rounded else "ass"
 
         # 阻断信号，避免 addItems/setCurrentText 重复触发 loadStyle
-        self.styleNameComboBox.comboBox.blockSignals(True)
+        self.styleNameComboBox.blockSignals(True)
 
         # 清空现有列表
-        self.styleNameComboBox.comboBox.clear()
+        self.styleNameComboBox.clear()
 
         # 获取匹配当前模式的 JSON 样式文件
         from videocaptioner.core.subtitle.style_manager import style_id_from_filename
@@ -801,18 +797,18 @@ class SubtitleStyleInterface(QWidget):
         else:
             style_files.insert(0, style_files.pop(style_files.index("default")))
 
-        self.styleNameComboBox.comboBox.addItems(style_files)
+        self.styleNameComboBox.addItems(style_files)
 
         # 加载默认样式或配置中保存的样式
         subtitle_style_name = cfg.get(cfg.subtitle_style_name)
         if subtitle_style_name in style_files:
-            self.styleNameComboBox.comboBox.setCurrentText(subtitle_style_name)
+            self.styleNameComboBox.setCurrentText(subtitle_style_name)
         else:
-            self.styleNameComboBox.comboBox.setCurrentText(style_files[0])
+            self.styleNameComboBox.setCurrentText(style_files[0])
             subtitle_style_name = style_files[0]
 
         # 恢复信号
-        self.styleNameComboBox.comboBox.blockSignals(False)
+        self.styleNameComboBox.blockSignals(False)
 
         # 只调用一次 loadStyle
         self.loadStyle(subtitle_style_name)
@@ -850,7 +846,7 @@ class SubtitleStyleInterface(QWidget):
             return
 
         self.updatePreview()
-        current_style = self.styleNameComboBox.comboBox.currentText()
+        current_style = self.styleNameComboBox.currentText()
         if current_style:
             self.saveStyle(current_style)
         else:
@@ -1026,16 +1022,6 @@ class SubtitleStyleInterface(QWidget):
         self._loading_style = False
         self.updatePreview()
 
-        InfoBar.success(
-            title=self.tr("成功"),
-            content=self.tr("已加载样式 ") + style_name,
-            orient=Qt.Horizontal,  # type: ignore
-            isClosable=True,
-            position=InfoBarPosition.TOP,
-            duration=INFOBAR_DURATION_SUCCESS,
-            parent=self,
-        )
-
     def _loadAssStyle(self, style_path: Path):
         """加载 ASS 样式 (.json)"""
         from videocaptioner.core.subtitle.style_manager import SubtitleStyle
@@ -1090,6 +1076,7 @@ class SubtitleStyleInterface(QWidget):
     def createNewStyle(self):
         """创建新样式"""
         dialog = StyleNameDialog(self)
+        polish_dialog(dialog)
         if dialog.exec():
             style_name = dialog.nameLineEdit.text().strip()
             if not style_name:
@@ -1113,7 +1100,7 @@ class SubtitleStyleInterface(QWidget):
 
             # 更新样式列表并选中新样式
             self.styleNameComboBox.addItem(style_name)
-            self.styleNameComboBox.comboBox.setCurrentText(style_name)
+            self.styleNameComboBox.setCurrentText(style_name)
 
             InfoBar.success(
                 title=self.tr("成功"),

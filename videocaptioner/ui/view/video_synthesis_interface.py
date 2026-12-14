@@ -9,8 +9,7 @@ from PyQt5.QtGui import QDropEvent
 from PyQt5.QtWidgets import QApplication, QFileDialog, QHBoxLayout, QVBoxLayout, QWidget
 from qfluentwidgets import (
     Action,
-    BodyLabel,
-    CardWidget,
+    ComboBox,
     CommandBar,
     InfoBar,
     InfoBarPosition,
@@ -40,6 +39,7 @@ from videocaptioner.core.entities import (
 from videocaptioner.core.utils.platform_utils import open_folder
 from videocaptioner.ui.common.config import cfg
 from videocaptioner.ui.common.signal_bus import signalBus
+from videocaptioner.ui.common.studio_theme import label
 from videocaptioner.ui.task_factory import TaskFactory
 from videocaptioner.ui.thread.video_synthesis_thread import VideoSynthesisThread
 
@@ -62,102 +62,80 @@ class VideoSynthesisInterface(QWidget):
 
     def setup_ui(self):
         self.main_layout = QVBoxLayout(self)
-        self.main_layout.setContentsMargins(22, 18, 22, 18)
-        self.main_layout.setSpacing(18)
+        self.main_layout.setContentsMargins(0, 0, 0, 0)
+        self.main_layout.setSpacing(20)
 
-        # 创建顶部布局
-        top_layout = QHBoxLayout()
+        self.config_card = QWidget(self)
+        self.config_card.setProperty("panel", True)
+        self.config_card.setAttribute(Qt.WA_StyledBackground)
+        self.config_layout = QVBoxLayout(self.config_card)
+        self.config_layout.setContentsMargins(24, 24, 24, 24)
+        self.config_layout.setSpacing(12)
+        self.config_layout.addWidget(label("合成素材", "cardTitle"))
+        self.config_layout.addSpacing(8)
 
-        # 添加顶部命令栏
+        self.video_label = label("视频文件", "field")
+        self.config_layout.addWidget(self.video_label)
+        self.video_layout = QHBoxLayout()
+        self.video_layout.setSpacing(12)
+        self.video_input = LineEdit(self)
+        self.video_input.setPlaceholderText("选择视频文件")
+        self.video_input.setAccessibleName("视频文件路径")
+        self.video_input.setAcceptDrops(True)
+        self.video_input.setFixedHeight(44)
+        self.video_button = PushButton(FIF.FOLDER, "选择视频", self)
+        self.video_button.setFixedHeight(44)
+        self.video_layout.addWidget(self.video_input, 1)
+        self.video_layout.addWidget(self.video_button)
+        self.config_layout.addLayout(self.video_layout)
+        self.config_layout.addSpacing(8)
+
+        self.subtitle_label = label("字幕文件", "field")
+        self.config_layout.addWidget(self.subtitle_label)
+        self.subtitle_layout = QHBoxLayout()
+        self.subtitle_layout.setSpacing(12)
+        self.subtitle_input = LineEdit(self)
+        self.subtitle_input.setPlaceholderText("选择字幕文件")
+        self.subtitle_input.setAccessibleName("字幕文件路径")
+        self.subtitle_input.setAcceptDrops(True)
+        self.subtitle_input.setFixedHeight(44)
+        self.subtitle_button = PushButton(FIF.DOCUMENT, "选择字幕", self)
+        self.subtitle_button.setFixedHeight(44)
+        self.subtitle_layout.addWidget(self.subtitle_input, 1)
+        self.subtitle_layout.addWidget(self.subtitle_button)
+        self.config_layout.addLayout(self.subtitle_layout)
+        self.main_layout.addWidget(self.config_card)
+
+        self.config_layout.addSpacing(16)
+        self.config_layout.addWidget(label("导出选项", "field"))
         self.command_bar = CommandBar(self)
         self.command_bar.setObjectName("synthesis_command_bar")
         self.command_bar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-
-        # 顶部命令栏外层容器
+        self._setup_command_bar()
         self.command_container = QWidget(self)
         self.command_container.setObjectName("synthesis_command_container")
-
         command_layout = QHBoxLayout(self.command_container)
-        command_layout.setContentsMargins(6, 5, 6, 5)
-        command_layout.setSpacing(0)
+        command_layout.setContentsMargins(10, 8, 10, 8)
         command_layout.addWidget(self.command_bar)
+        self.config_layout.addWidget(self.command_container)
 
-        top_layout.addWidget(self.command_container, 1)
-
-        # 设置命令栏
-        self._setup_command_bar()
-
-        # 添加开始合成按钮到水平布局
-        self.synthesize_button = PrimaryPushButton(
-            self.tr("开始合成"), self, icon=FIF.PLAY
-        )
-        self.synthesize_button.setObjectName("synthesis_start_button")
-        self.synthesize_button.setFixedHeight(42)
-        self.synthesize_button.setMinimumWidth(125)
-        top_layout.addWidget(self.synthesize_button)
-
-        self.main_layout.addLayout(top_layout)
-
-        # 配置卡片
-        self.config_card = CardWidget(self)
-        self.config_card.setObjectName("synthesis_config_card")
-
-        self.config_layout = QVBoxLayout(self.config_card)
-        self.config_layout.setContentsMargins(24, 28, 24, 28)
-        self.config_layout.setSpacing(24)
-
-        # 字幕文件选择
-        self.subtitle_layout = QHBoxLayout()
-        self.subtitle_layout.setSpacing(15)
-        self.subtitle_label = BodyLabel(self.tr("字幕文件"), self)
-        self.subtitle_label.setObjectName("synthesis_field_label")
-
-        self.subtitle_input = LineEdit(self)
-        self.subtitle_input.setObjectName("synthesis_file_input")
-        self.subtitle_input.setPlaceholderText(self.tr("选择或者拖拽字幕文件"))
-        self.subtitle_input.setAcceptDrops(True)  # 启用拖放
-        self.subtitle_button = PushButton(self.tr("浏览"))
-        self.subtitle_button.setObjectName("synthesis_browse_button")
-        self.subtitle_button.setFixedHeight(38)
-        self.subtitle_layout.addWidget(self.subtitle_label)
-        self.subtitle_layout.addWidget(self.subtitle_input)
-        self.subtitle_layout.addWidget(self.subtitle_button)
-        self.config_layout.addLayout(self.subtitle_layout)
-
-        # 视频文件选择
-        self.video_layout = QHBoxLayout()
-        self.video_layout.setSpacing(15)
-        self.video_label = BodyLabel(self.tr("视频文件"), self)
-        self.video_label.setObjectName("synthesis_field_label")
-
-        self.video_input = LineEdit(self)
-        self.video_input.setObjectName("synthesis_file_input")
-        self.video_input.setPlaceholderText(self.tr("选择或者拖拽视频文件"))
-        self.video_input.setAcceptDrops(True)  # 启用拖放
-        self.video_button = PushButton(self.tr("浏览"))
-        self.video_button.setObjectName("synthesis_browse_button")
-        self.video_button.setFixedHeight(38)
-        self.video_layout.addWidget(self.video_label)
-        self.video_layout.addWidget(self.video_input)
-        self.video_layout.addWidget(self.video_button)
-        self.config_layout.addLayout(self.video_layout)
-
-        self.main_layout.addWidget(self.config_card)
-
-        self.main_layout.addStretch(1)
-
-        # 底部进度条和状态信息
         self.bottom_layout = QHBoxLayout()
+        self.bottom_layout.setSpacing(16)
+        self.status_label = label("等待选择素材", "muted")
         self.progress_bar = ProgressBar(self)
-        self.progress_bar.setObjectName("synthesis_progress_bar")
-
-        self.status_label = BodyLabel(self.tr("就绪"), self)
-        self.status_label.setObjectName("synthesis_status_label")
-        self.status_label.setMinimumWidth(100)  # 设置最小宽度
-        self.status_label.setAlignment(Qt.AlignCenter)  # type: ignore  # 设置文本居中对齐
-        self.bottom_layout.addWidget(self.progress_bar, 1)  # 进度条使用剩余空间
-        self.bottom_layout.addWidget(self.status_label)  # 状态标签使用固定宽度
-        self.main_layout.addLayout(self.bottom_layout)
+        self.progress_bar.setValue(0)
+        self.progress_bar.hide()
+        self.bottom_layout.addStretch(1)
+        self.synthesize_button = PrimaryPushButton(FIF.PLAY, "开始合成", self)
+        self.synthesize_button.setFixedHeight(44)
+        self.synthesize_button.setMinimumWidth(136)
+        self.bottom_layout.addWidget(self.status_label)
+        self.bottom_layout.addWidget(self.progress_bar, 1)
+        self.bottom_layout.addWidget(self.output_mode)
+        self.bottom_layout.addWidget(self.synthesize_button)
+        self.config_layout.addSpacing(12)
+        self.config_layout.addLayout(self.bottom_layout)
+        self.main_layout.addStretch(1)
 
     def _setup_command_bar(self):
         """设置顶部命令栏"""
@@ -195,9 +173,7 @@ class VideoSynthesisInterface(QWidget):
         self.render_mode_menu = RoundMenu(parent=self)
         for mode in SubtitleRenderModeEnum:
             action = Action(text=mode.value)
-            action.triggered.connect(
-                lambda checked, m=mode.value: self.on_render_mode_changed(m)
-            )
+            action.triggered.connect(lambda checked, m=mode.value: self.on_render_mode_changed(m))
             self.render_mode_menu.addAction(action)
         self.render_mode_button.setMenu(self.render_mode_menu)
         self.command_bar.addWidget(self.render_mode_button)
@@ -223,17 +199,13 @@ class VideoSynthesisInterface(QWidget):
         # 添加分隔符
         self.command_bar.addSeparator()
 
-        # 添加是否合成视频选项
-        self.need_video_action = Action(
-            FIF.VIDEO,
-            self.tr("合成视频"),
-            triggered=self.on_need_video_action_triggered,
-            checkable=True,
+        self.output_mode = ComboBox(self)
+        self.output_mode.setAccessibleName("输出内容")
+        self.output_mode.setMinimumWidth(156)
+        self.output_mode.addItems(["视频与字幕", "仅字幕"])
+        self.output_mode.currentIndexChanged.connect(
+            lambda index: self.on_need_video_action_triggered(index == 0)
         )
-        self.need_video_action.setToolTip(self.tr("是否生成新的视频文件"))
-        self.command_bar.addAction(self.need_video_action)
-
-        self.command_bar.addSeparator()
 
         # 添加打开文件夹按钮
         folder_action = Action(FIF.FOLDER, "", triggered=self.open_video_folder)
@@ -241,176 +213,10 @@ class VideoSynthesisInterface(QWidget):
         self.command_bar.addAction(folder_action)
 
     def setup_style(self):
-        # 合成页面统一深色主题
-        self.setStyleSheet("""
-            QWidget#VideoSynthesisInterface {
-                background-color: #1d2024;
-            }
-
-            /* 顶部命令栏背景 */
-            QWidget#synthesis_command_container {
-                background-color: #25292e;
-                border: 1px solid #424950;
-                border-radius: 10px;
-            }
-
-            /* 命令栏按钮 */
-            QWidget#synthesis_command_container QToolButton {
-                color: #dce2e8;
-                background-color: transparent;
-                border: none;
-                border-radius: 7px;
-                padding: 7px 10px;
-            }
-
-            QWidget#synthesis_command_container QToolButton:hover {
-                background-color: #3b4249;
-                color: #ffffff;
-            }
-
-            QWidget#synthesis_command_container QToolButton:pressed {
-                background-color: #185b45;
-                color: #ffffff;
-            }
-
-            QWidget#synthesis_command_container QToolButton:checked {
-                background-color: #185b45;
-                color: #42e6a5;
-                border: 1px solid #278b68;
-            }
-
-            /* 开始合成按钮 */
-            QPushButton#synthesis_start_button {
-                background-color: #25b982;
-                color: #10251d;
-                border: none;
-                border-radius: 9px;
-                padding: 8px 18px;
-                font-weight: 600;
-            }
-
-            QPushButton#synthesis_start_button:hover {
-                background-color: #39d99a;
-            }
-
-            QPushButton#synthesis_start_button:pressed {
-                background-color: #1c9f6e;
-            }
-
-            QPushButton#synthesis_start_button:disabled {
-                background-color: #3b5149;
-                color: #a8b7b0;
-            }
-
-            /* 文件配置卡片 */
-            QWidget#synthesis_config_card {
-                background-color: #25292e;
-                border: 1px solid #383f47;
-                border-radius: 12px;
-            }
-
-            /* 文件选择标签 */
-            QLabel#synthesis_field_label {
-                color: #dce2e8;
-                font-size: 14px;
-                font-weight: 600;
-            }
-
-            /* 文件路径输入框 */
-            QLineEdit#synthesis_file_input {
-                color: #e5e9ed;
-                background-color: #202328;
-                border: 1px solid #414951;
-                border-radius: 8px;
-                padding: 8px 12px;
-                selection-background-color: #185b45;
-                min-height: 22px;
-            }
-
-            QLineEdit#synthesis_file_input:hover {
-                border: 1px solid #59636d;
-            }
-
-            QLineEdit#synthesis_file_input:focus {
-                border: 1px solid #35b987;
-            }
-
-            /* 浏览按钮 */
-            QPushButton#synthesis_browse_button {
-                background-color: #353b42;
-                color: #e1e5e9;
-                border: 1px solid #4a525b;
-                border-radius: 8px;
-                padding: 6px 18px;
-            }
-
-            QPushButton#synthesis_browse_button:hover {
-                background-color: #454e57;
-                color: #ffffff;
-            }
-
-            /* 进度条 */
-            QProgressBar#synthesis_progress_bar {
-                background-color: #34393f;
-                border: none;
-                border-radius: 4px;
-                text-align: center;
-            }
-
-            QProgressBar#synthesis_progress_bar::chunk {
-                background-color: #35d69a;
-                border-radius: 4px;
-            }
-
-            /* 状态文字 */
-            QLabel#synthesis_status_label {
-                color: #aeb5bd;
-                padding: 4px 8px;
-            }
-        """)
-        self.subtitle_input.focusOutEvent = lambda e: super(
-            LineEdit, self.subtitle_input
-        ).focusOutEvent(e)
-        self.subtitle_input.paintEvent = lambda e: super(
-            LineEdit, self.subtitle_input
-        ).paintEvent(e)
-        self.subtitle_input.setStyleSheet(
-            self.subtitle_input.styleSheet()
-            + """
-            QLineEdit {
-                border-radius: 15px;
-                padding: 0 20px;
-                background-color: transparent;
-                border: 1px solid rgba(255,255, 255, 0.08);
-            }
-            QLineEdit:focus[transparent=true] {
-                border: 1px solid rgba(47,141, 99, 0.48);
-            }
-        """
-        )
-
-        self.video_input.focusOutEvent = lambda e: super(
-            LineEdit, self.video_input
-        ).focusOutEvent(e)
-        self.video_input.paintEvent = lambda e: super(
-            LineEdit, self.video_input
-        ).paintEvent(e)
-        self.video_input.setStyleSheet(
-            self.video_input.styleSheet()
-            + """
-            QLineEdit {
-                border-radius: 15px;
-                padding: 0 20px;
-                background-color: transparent;
-                border: 1px solid rgba(255,255, 255, 0.08);
-            }
-            QLineEdit:focus[transparent=true] {
-                border: 1px solid rgba(47,141, 99, 0.48);
-            }
-        """
-        )
+        self.command_container.setAttribute(Qt.WA_StyledBackground)
 
     def setup_signals(self):
+        cfg.need_video.valueChanged.connect(self.on_need_video_changed)
         # 文件选择相关信号
         self.subtitle_button.clicked.connect(self.choose_subtitle_file)
         self.video_button.clicked.connect(self.choose_video_file)
@@ -430,7 +236,7 @@ class VideoSynthesisInterface(QWidget):
     def set_value(self):
         """设置初始值"""
         self.soft_subtitle_action.setChecked(cfg.soft_subtitle.value)
-        self.need_video_action.setChecked(cfg.need_video.value)
+        self.on_need_video_changed(cfg.need_video.value)
         self.video_quality_button.setText(cfg.video_quality.value.value)
 
         # 设置样式相关初始值
@@ -439,7 +245,7 @@ class VideoSynthesisInterface(QWidget):
         self._update_synthesis_controls_state()
 
     def on_soft_subtitle_action_triggered(self, checked: bool):
-        """处理软字幕按钮点击（更新配置+显示InfoBar）"""
+        """处理软字幕按钮点击（更新配置）"""
         cfg.set(cfg.soft_subtitle, checked)
 
         # 显示说明信息
@@ -449,21 +255,6 @@ class VideoSynthesisInterface(QWidget):
                 self.use_style_action.setChecked(False)
                 cfg.set(cfg.use_subtitle_style, False)
                 self._update_style_controls_state()
-            InfoBar.info(
-                self.tr("开启软字幕"),
-                self.tr("字幕作为独立轨道嵌入视频，不包含字幕样式"),
-                duration=3000,
-                position=InfoBarPosition.BOTTOM,
-                parent=self,
-            )
-        else:
-            InfoBar.info(
-                self.tr("开启硬烧录字幕"),
-                self.tr("字幕直接烧录到视频画面中，包含字幕样式"),
-                duration=3000,
-                position=InfoBarPosition.BOTTOM,
-                parent=self,
-            )
 
     def on_soft_subtitle_changed(self, checked: bool):
         """处理外部软字幕配置变更（仅更新UI状态）"""
@@ -474,27 +265,11 @@ class VideoSynthesisInterface(QWidget):
         cfg.set(cfg.need_video, checked)
         self._update_synthesis_controls_state()
 
-        # 显示说明信息
-        if checked:
-            InfoBar.info(
-                self.tr("开启视频合成"),
-                self.tr("将进行视频与字幕的合成操作"),
-                duration=3000,
-                position=InfoBarPosition.BOTTOM,
-                parent=self,
-            )
-        else:
-            InfoBar.info(
-                self.tr("关闭视频合成"),
-                self.tr("仅生成字幕文件，不生成新的视频文件"),
-                duration=3000,
-                position=InfoBarPosition.BOTTOM,
-                parent=self,
-            )
-
     def on_need_video_changed(self, checked: bool):
         """处理外部视频合成配置变更（仅更新UI状态）"""
-        self.need_video_action.setChecked(checked)
+        self.output_mode.blockSignals(True)
+        self.output_mode.setCurrentIndex(0 if checked else 1)
+        self.output_mode.blockSignals(False)
         self._update_synthesis_controls_state()
 
     def on_video_quality_action_changed(self, quality_text: str):
@@ -526,21 +301,6 @@ class VideoSynthesisInterface(QWidget):
             if self.soft_subtitle_action.isChecked():
                 self.soft_subtitle_action.setChecked(False)
                 cfg.set(cfg.soft_subtitle, False)
-            InfoBar.info(
-                self.tr("启用字幕样式"),
-                self.tr("已自动切换为硬字幕渲染"),
-                duration=3000,
-                position=InfoBarPosition.BOTTOM,
-                parent=self,
-            )
-        else:
-            InfoBar.info(
-                self.tr("关闭字幕样式"),
-                self.tr("将使用默认字幕渲染"),
-                duration=3000,
-                position=InfoBarPosition.BOTTOM,
-                parent=self,
-            )
 
     def on_use_style_changed(self, checked: bool):
         """处理外部使用样式配置变更（仅更新 UI）"""
@@ -565,7 +325,7 @@ class VideoSynthesisInterface(QWidget):
 
     def _update_synthesis_controls_state(self):
         """更新所有合成相关控件的启用/禁用状态"""
-        need_video = self.need_video_action.isChecked()
+        need_video = cfg.need_video.value
 
         # 合成视频关闭时，禁用所有相关选项
         self.soft_subtitle_action.setEnabled(need_video)
@@ -577,21 +337,17 @@ class VideoSynthesisInterface(QWidget):
 
     def _update_style_controls_state(self):
         """更新样式相关控件的启用/禁用状态"""
-        need_video = self.need_video_action.isChecked()
+        need_video = cfg.need_video.value
         use_style = self.use_style_action.isChecked()
         # 渲染模式按钮：需要合成视频开启 且 使用样式开启
         self.render_mode_button.setEnabled(need_video and use_style)
 
     def choose_subtitle_file(self):
         # 构建文件过滤器
-        subtitle_formats = " ".join(
-            f"*.{fmt.value}" for fmt in SupportedSubtitleFormats
-        )
+        subtitle_formats = " ".join(f"*.{fmt.value}" for fmt in SupportedSubtitleFormats)
         filter_str = f"{self.tr('字幕文件')} ({subtitle_formats})"
 
-        file_path, _ = QFileDialog.getOpenFileName(
-            self, self.tr("选择字幕文件"), "", filter_str
-        )
+        file_path, _ = QFileDialog.getOpenFileName(self, self.tr("选择字幕文件"), "", filter_str)
         if file_path:
             self.subtitle_input.setText(file_path)
 
@@ -600,9 +356,7 @@ class VideoSynthesisInterface(QWidget):
         video_formats = " ".join(f"*.{fmt.value}" for fmt in SupportedVideoFormats)
         filter_str = f"{self.tr('视频文件')} ({video_formats})"
 
-        file_path, _ = QFileDialog.getOpenFileName(
-            self, self.tr("选择视频文件"), "", filter_str
-        )
+        file_path, _ = QFileDialog.getOpenFileName(self, self.tr("选择视频文件"), "", filter_str)
         if file_path:
             self.video_input.setText(file_path)
 
@@ -631,6 +385,7 @@ class VideoSynthesisInterface(QWidget):
 
     def start_video_synthesis(self, need_create_task=True):
         self.synthesize_button.setEnabled(False)
+        self.progress_bar.show()
         self.progress_bar.resume()
         self.progress_bar.reset()
         if need_create_task:
@@ -638,12 +393,8 @@ class VideoSynthesisInterface(QWidget):
 
         if self.task:
             self.video_synthesis_thread = VideoSynthesisThread(self.task)
-            self.video_synthesis_thread.finished.connect(
-                self.on_video_synthesis_finished
-            )
-            self.video_synthesis_thread.progress.connect(
-                self.on_video_synthesis_progress
-            )
+            self.video_synthesis_thread.finished.connect(self.on_video_synthesis_finished)
+            self.video_synthesis_thread.progress.connect(self.on_video_synthesis_progress)
             self.video_synthesis_thread.error.connect(self.on_video_synthesis_error)
             self.video_synthesis_thread.start()
         else:

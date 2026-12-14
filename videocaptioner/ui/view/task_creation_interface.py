@@ -4,7 +4,6 @@ import sys
 from urllib.parse import urlparse
 
 from PyQt5.QtCore import QStandardPaths, Qt, pyqtSignal
-from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -14,17 +13,17 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 from qfluentwidgets import (
-    BodyLabel,
     FluentIcon,
-    HyperlinkButton,
     InfoBar,
     InfoBarPosition,
     LineEdit,
+    PrimaryPushButton,
     ProgressBar,
-    ToolButton,
+    PushButton,
+    ScrollArea,
 )
 
-from videocaptioner.config import APP_DISPLAY_NAME, APPDATA_PATH, ASSETS_PATH, VERSION
+from videocaptioner.config import APPDATA_PATH
 from videocaptioner.core.constant import (
     INFOBAR_DURATION_ERROR,
     INFOBAR_DURATION_INFO,
@@ -36,10 +35,9 @@ from videocaptioner.core.entities import (
     SupportedVideoFormats,
 )
 from videocaptioner.ui.common.config import cfg
+from videocaptioner.ui.common.studio_theme import GlassPanel, label, studio_icon
 from videocaptioner.ui.thread.video_download_thread import VideoDownloadThread
 from videocaptioner.ui.view.log_window import LogWindow
-
-LOGO_PATH = ASSETS_PATH / "logo.png"
 
 
 class TaskCreationInterface(QWidget):
@@ -47,6 +45,7 @@ class TaskCreationInterface(QWidget):
     任务创建界面类，用于创建和配置任务。
     """
 
+    stageRequested = pyqtSignal(int)
     finished = pyqtSignal(str)  # 该信号用于在任务创建完成后通知主窗口
 
     def __init__(self, parent=None):
@@ -62,282 +61,169 @@ class TaskCreationInterface(QWidget):
         self.setup_values()
         self.setup_signals()
 
-
-
     def setup_ui(self):
-        self.main_layout = QVBoxLayout(self)
-        self.main_layout.setObjectName("main_layout")
-        self.main_layout.setContentsMargins(45, 30, 45, 25)
-        self.main_layout.setSpacing(18)
-
-        # 页面顶部标题
-        self.setup_logo()
-
-        # 文件导入区域
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = ScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.content = QWidget()
+        self.content.setMaximumWidth(860)
+        scroll.setAlignment(Qt.AlignHCenter)
+        scroll.setWidget(self.content)
+        outer.addWidget(scroll)
+        self.main_layout = QVBoxLayout(self.content)
+        self.main_layout.setContentsMargins(0, 0, 0, 0)
+        self.main_layout.setSpacing(16)
         self.setup_search_layout()
-
-        # 状态和进度区域
         self.setup_status_layout()
-
-        # 底部信息
         self.setup_info_label()
 
-    def setup_logo(self):
-        # 页面标题
-        self.title_label = BodyLabel("欢迎使用智幕", self)
-        self.title_label.setStyleSheet("""
-            font-size: 28px;
-            font-weight: bold;
-            color: #FFFFFF;
-        """)
-
-        self.subtitle_label = BodyLabel(
-            "智能视频字幕工作台，让字幕处理更加简单高效。",
-            self
-        )
-        self.subtitle_label.setStyleSheet("""
-            font-size: 14px;
-            color: #A0A0A0;
-        """)
-
-        self.main_layout.addSpacing(35)
-        self.main_layout.addWidget(
-            self.title_label,
-            0,
-            Qt.AlignHCenter
-        )
-        self.main_layout.addWidget(
-            self.subtitle_label,
-            0,
-            Qt.AlignHCenter
-        )
-        self.main_layout.addSpacing(25)
-
     def setup_search_layout(self):
-        # 创建导入卡片
-        self.upload_card = QWidget(self)
-        self.upload_card.setObjectName("uploadCard")
-        self.upload_card.setMaximumWidth(850)
-
-        self.upload_card.setStyleSheet("""
-            QWidget#uploadCard {
-                background-color: #2B2B2B;
-                border: 1px solid #3D3D3D;
-                border-radius: 16px;
-            }
-        """)
-
+        self.main_layout.addSpacing(20)
+        self.upload_card = GlassPanel(self.content, radius=24)
+        self.upload_card.setMinimumHeight(360)
+        self.upload_card.setMaximumHeight(400)
         card_layout = QVBoxLayout(self.upload_card)
-        card_layout.setContentsMargins(30, 28, 30, 28)
-        card_layout.setSpacing(18)
-
-        # 卡片标题
-        self.upload_title = BodyLabel("创建新任务", self.upload_card)
-        self.upload_title.setStyleSheet("""
-            font-size: 21px;
-            font-weight: bold;
-            color: #FFFFFF;
-            border: none;
-        """)
-
-        self.upload_desc = BodyLabel(
-            "导入本地音视频文件，或输入在线视频链接。",
-            self.upload_card
-        )
-        self.upload_desc.setStyleSheet("""
-            font-size: 13px;
-            color: #AAAAAA;
-            border: none;
-        """)
-
-        card_layout.addWidget(self.upload_title)
-        card_layout.addWidget(self.upload_desc)
-
-        # 文件导入提示区域
-        self.drop_label = BodyLabel(
-            "选择或拖拽媒体文件",
-            self.upload_card
-        )
+        card_layout.setContentsMargins(24, 32, 24, 24)
+        card_layout.setSpacing(16)
+        card_layout.addStretch(1)
+        self.drop_icon = QLabel(self.upload_card)
+        self.drop_icon.setObjectName("dropIcon")
+        self.drop_icon.setAlignment(Qt.AlignCenter)
+        self.drop_icon.setFixedSize(72, 72)
+        card_layout.addWidget(self.drop_icon, 0, Qt.AlignHCenter)
+        self.drop_label = label("导入音视频", "pageTitle")
         self.drop_label.setAlignment(Qt.AlignCenter)
-        self.drop_label.setMinimumHeight(90)
-        self.drop_label.setStyleSheet("""
-            font-size: 16px;
-            font-weight: bold;
-            color: #54D6A0;
-            background-color: #252A30;
-            border: 1px dashed #54A987;
-            border-radius: 12px;
-            padding: 15px;
-        """)
-
         card_layout.addWidget(self.drop_label)
-
-        # URL 和文件路径输入区域
+        self.upload_desc = label("MP4 · MOV · MKV · MP3 · WAV", "caption")
+        self.upload_desc.setAlignment(Qt.AlignCenter)
+        card_layout.addWidget(self.upload_desc)
+        self.browse_button = PushButton(FluentIcon.FOLDER_ADD, "选择文件", self)
+        self.browse_button.setFixedHeight(40)
+        card_layout.addWidget(self.browse_button, 0, Qt.AlignHCenter)
+        card_layout.addStretch(1)
+        card_layout.addSpacing(16)
         self.search_layout = QHBoxLayout()
         self.search_layout.setSpacing(12)
-
         self.search_input = LineEdit(self)
-        self.search_input.setPlaceholderText(
-            self.tr("请输入视频URL或本地文件路径")
-        )
-        self.search_input.setFixedHeight(46)
+        self.search_input.setAccessibleName("文件路径或在线视频链接")
+        self.search_input.setPlaceholderText("文件路径或视频链接")
+        self.search_input.setFixedHeight(42)
         self.search_input.setClearButtonEnabled(True)
-
-        self.search_input.focusOutEvent = lambda e: super(
-            LineEdit, self.search_input
-        ).focusOutEvent(e)
-
-        self.search_input.paintEvent = lambda e: super(
-            LineEdit, self.search_input
-        ).paintEvent(e)
-
-        self.search_input.setStyleSheet(
-            self.search_input.styleSheet()
-            + """
-            QLineEdit {
-                border-radius: 10px;
-                padding: 0 15px;
-                background-color: #252A30;
-                border: 1px solid #454545;
-            }
-            QLineEdit:focus {
-                border: 1px solid #54D6A0;
-            }
-            """
-        )
-
-        # 文件选择按钮
-        self.start_button = ToolButton(FluentIcon.FOLDER, self)
-        self.start_button.setFixedSize(46, 46)
-        self.start_button.setStyleSheet(
-            self.start_button.styleSheet()
-            + """
-            QToolButton {
-                border-radius: 12px;
-                background-color: #36A879;
-                border: none;
-            }
-            QToolButton:hover {
-                background-color: #43BD8C;
-            }
-            QToolButton:pressed {
-                background-color: #278C63;
-            }
-            """
-        )
-
+        self.start_button = PrimaryPushButton(FluentIcon.PLAY, "开始处理", self)
+        self.start_button.setFixedHeight(42)
+        self.start_button.setEnabled(False)
         self.search_layout.addWidget(self.search_input, 1)
         self.search_layout.addWidget(self.start_button)
-
         card_layout.addLayout(self.search_layout)
-
-        # 使用说明
-        self.tip_label = BodyLabel(
-            "提示：支持拖拽文件，也可以点击文件夹按钮选择文件。",
-            self.upload_card
-        )
-        self.tip_label.setStyleSheet("""
-            font-size: 12px;
-            color: #888888;
-            border: none;
-        """)
-
-        card_layout.addWidget(self.tip_label)
-
-        # 居中显示卡片
-        self.main_layout.addWidget(
-            self.upload_card,
-            0,
-            Qt.AlignHCenter
-        )
+        self.main_layout.addWidget(self.upload_card)
+        self.refresh_theme()
 
     def setup_status_layout(self):
-        self.status_layout = QVBoxLayout()
-        self.status_layout.setContentsMargins(50, 0, 30, 5)
-        self.status_layout.setAlignment(Qt.AlignBottom | Qt.AlignHCenter)  # type: ignore
-        self.status_label = BodyLabel(self.tr("准备就绪"), self)
-        self.status_label.setStyleSheet("font-size: 14px; color: #888888;")
-        self.status_layout.addWidget(self.status_label, 0, Qt.AlignCenter)  # type: ignore
+        self.status_label = label("准备就绪", "muted")
         self.progress_bar = ProgressBar(self)
         self.status_label.hide()
         self.progress_bar.hide()
-        self.progress_bar.setFixedWidth(300)
-        self.status_layout.addWidget(self.progress_bar, 0, Qt.AlignCenter)  # type: ignore
-
-        self.main_layout.addStretch(1)
-        self.main_layout.addLayout(self.status_layout)
+        self.main_layout.addWidget(self.status_label)
+        self.main_layout.addWidget(self.progress_bar)
 
     def setup_info_label(self):
-        # 创建底部容器
-        bottom_container = QWidget()
-        bottom_layout = QHBoxLayout(bottom_container)
-        bottom_layout.setContentsMargins(0, 0, 0, 0)
-
-        # 创建日志按钮
-        self.log_button = HyperlinkButton(url="", text=self.tr("查看日志"), parent=self)
-        self.log_button.setStyleSheet(
-            self.log_button.styleSheet()
-            + """
-            QPushButton {
-                font-size: 12px;
-                color: #2F8D63;
-                text-decoration: underline;
-            }
-        """
+        bottom = QHBoxLayout()
+        bottom.setContentsMargins(8, 0, 8, 0)
+        bottom.setSpacing(16)
+        self.summary_values = []
+        for name in ["识别引擎", "字幕处理", "输出方式"]:
+            value = label("", "caption")
+            value.setToolTip(name)
+            self.summary_values.append(value)
+            bottom.addWidget(value)
+        self.refresh_summary()
+        bottom.addStretch(1)
+        self.settings_button = PushButton(FluentIcon.SETTING, "设置", self)
+        self.settings_button.clicked.connect(
+            lambda: self.window().switchTo(self.window().settingInterface)
         )
+        bottom.addWidget(self.settings_button)
+        self.log_button = PushButton(FluentIcon.DOCUMENT, "运行日志", self)
+        bottom.addWidget(self.log_button)
+        self.main_layout.addLayout(bottom)
+        self.main_layout.addStretch(1)
 
-        self.info_label = BodyLabel(f"{APP_DISPLAY_NAME} · {VERSION}", self)
-        self.info_label.setAlignment(Qt.AlignCenter)  # type: ignore
-        self.info_label.setStyleSheet("font-size: 12px; color: #888888;")
-
-        # 将组件添加到底部布局
-        bottom_layout.addStretch()
-        bottom_layout.addWidget(self.info_label)
-        bottom_layout.addWidget(self.log_button)
-        bottom_layout.addStretch()
-
-        self.main_layout.addStretch()
-        self.main_layout.addWidget(bottom_container)
+    def refresh_summary(self, *args):
+        self.summary_values[0].setText(cfg.transcribe_model.value.value)
+        processing = []
+        if cfg.need_optimize.value:
+            processing.append("智能优化")
+        if cfg.need_translate.value:
+            processing.append("翻译")
+        if cfg.need_split.value:
+            processing.append("自动断句")
+        self.summary_values[1].setText(" · ".join(processing) or "保留原始字幕")
+        output = "软字幕视频" if cfg.soft_subtitle.value else "字幕压制视频"
+        self.summary_values[2].setText(output if cfg.need_video.value else "仅导出字幕")
 
     def setup_signals(self):
+        for item in [
+            cfg.transcribe_model,
+            cfg.need_optimize,
+            cfg.need_translate,
+            cfg.need_split,
+            cfg.soft_subtitle,
+            cfg.need_video,
+        ]:
+            item.valueChanged.connect(self.refresh_summary)
+        self.browse_button.clicked.connect(self.choose_media_file)
         self.start_button.clicked.connect(self.on_start_clicked)
+        self.search_input.returnPressed.connect(self.on_start_clicked)
         self.search_input.textChanged.connect(self.on_search_input_changed)
         self.log_button.clicked.connect(self.show_log_window)
 
     def setup_values(self):
         self.search_input.setText("")
 
+    def choose_media_file(self):
+        desktop_path = QStandardPaths.writableLocation(QStandardPaths.DesktopLocation)
+        video_formats = " ".join(f"*.{fmt.value}" for fmt in SupportedVideoFormats)
+        audio_formats = " ".join(f"*.{fmt.value}" for fmt in SupportedAudioFormats)
+        filter_str = f"媒体文件 ({video_formats} {audio_formats});;视频文件 ({video_formats});;音频文件 ({audio_formats})"
+        file_path, _ = QFileDialog.getOpenFileName(self, "选择媒体文件", desktop_path, filter_str)
+        if file_path:
+            self.search_input.setText(file_path)
+
     def on_start_clicked(self):
-        if self.start_button._icon == FluentIcon.FOLDER:
-            desktop_path = QStandardPaths.writableLocation(
-                QStandardPaths.DesktopLocation
-            )
-            file_dialog = QFileDialog()
-
-            # 构建文件过滤器
-            video_formats = " ".join(f"*.{fmt.value}" for fmt in SupportedVideoFormats)
-            audio_formats = " ".join(f"*.{fmt.value}" for fmt in SupportedAudioFormats)
-            filter_str = f"{self.tr('媒体文件')} ({video_formats} {audio_formats});;{self.tr('视频文件')} ({video_formats});;{self.tr('音频文件')} ({audio_formats})"
-
-            file_path, _ = file_dialog.getOpenFileName(
-                self, self.tr("选择媒体文件"), desktop_path, filter_str
-            )
-            if file_path:
-                self.search_input.setText(file_path)
-            return
-
-        self.process()
+        if self.search_input.text().strip():
+            self.process()
 
     def on_search_input_changed(self):
-        if self.search_input.text():
-            self.start_button.setIcon(FluentIcon.PLAY)
-        else:
-            self.start_button.setIcon(FluentIcon.FOLDER)
+        source = self.search_input.text().strip()
+        self.start_button.setEnabled(bool(source))
+        self.drop_label.setText(
+            os.path.basename(source) if os.path.isfile(source) else "导入音视频"
+        )
+
+    def refresh_theme(self):
+        self.drop_icon.setPixmap(studio_icon(FluentIcon.VIDEO, size=72).pixmap(72, 72))
+
+    def _set_drag_active(self, active):
+        self.upload_card.setProperty("dragActive", active)
+        self.upload_card.style().unpolish(self.upload_card)
+        self.upload_card.style().polish(self.upload_card)
+        self.upload_card.update()
+
+    def dragLeaveEvent(self, event):
+        self._set_drag_active(False)
+        event.accept()
 
     def dragEnterEvent(self, event):
-        event.accept() if event.mimeData().hasUrls() else event.ignore()
+        if event.mimeData().hasUrls():
+            self._set_drag_active(True)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
 
     def dropEvent(self, event):
+        self._set_drag_active(False)
         files = [u.toLocalFile() for u in event.mimeData().urls()]
         for file_path in files:
             if not os.path.isfile(file_path):
@@ -354,12 +240,7 @@ class TaskCreationInterface(QWidget):
             if is_supported:
                 self.search_input.setText(file_path)
                 self.status_label.setText(self.tr("导入成功"))
-                InfoBar.success(
-                    self.tr("导入成功"),
-                    self.tr("导入媒体文件成功"),
-                    duration=INFOBAR_DURATION_SUCCESS,
-                    parent=self,
-                )
+                event.acceptProposedAction()
                 break
             else:
                 InfoBar.error(
@@ -370,7 +251,7 @@ class TaskCreationInterface(QWidget):
                 )
 
     def create_task(self):
-        search_input = self.search_input.text()
+        search_input = self.search_input.text().strip()
         if os.path.isfile(search_input):
             self._process_file(search_input)
         elif self._is_valid_url(search_input):
@@ -460,7 +341,7 @@ class TaskCreationInterface(QWidget):
             self.search_input.setText(self.task.file_path)
 
     def process(self):
-        search_input = self.search_input.text()
+        search_input = self.search_input.text().strip()
 
         if os.path.isfile(search_input):
             self._process_file(search_input)
@@ -482,6 +363,7 @@ class TaskCreationInterface(QWidget):
             self.log_window.show()
         else:
             self.log_window.activateWindow()
+
 
 if __name__ == "__main__":
     QApplication.setHighDpiScaleFactorRoundingPolicy(

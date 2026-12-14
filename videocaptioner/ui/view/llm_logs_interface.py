@@ -14,7 +14,6 @@ from PyQt5.QtWidgets import (
 )
 from qfluentwidgets import (
     BodyLabel,
-    CaptionLabel,
     InfoBar,
     InfoBarPosition,
     MessageBox,
@@ -31,6 +30,7 @@ from qfluentwidgets import (
 from qfluentwidgets import FluentIcon as FIF
 
 from videocaptioner.config import LLM_LOG_FILE, LOG_PATH
+from videocaptioner.ui.common.studio_theme import EmptyTableState, polish_dialog
 
 PAGE_SIZE = 50
 
@@ -160,8 +160,8 @@ class LLMLogsInterface(QWidget):
 
     def _setup_ui(self):
         self.main_layout = QVBoxLayout(self)
-        self.main_layout.setContentsMargins(20, 20, 20, 20)
-        self.main_layout.setSpacing(12)
+        self.main_layout.setContentsMargins(24, 16, 24, 24)
+        self.main_layout.setSpacing(20)
 
         self._setup_toolbar()
         self._setup_table()
@@ -225,7 +225,9 @@ class LLMLogsInterface(QWidget):
         self.table.setSelectionBehavior(self.table.SelectRows)
         self.table.setSelectionMode(self.table.SingleSelection)
         self.table.setBorderVisible(True)
-        self.table.setBorderRadius(8)
+        self.table.setBorderRadius(12)
+        self.table.verticalHeader().setDefaultSectionSize(52)
+        self.empty_state = EmptyTableState(self.table, "暂无请求记录", "模型调用后会在这里显示耗时、用量和处理详情")
 
         # 减少单元格内边距，让文字显示更多
         qss = "QTableView::item { padding-left: 8px; padding-right: 8px; }"
@@ -242,10 +244,7 @@ class LLMLogsInterface(QWidget):
         self.status_label = BodyLabel(self.tr("共 0 条"))
         footer.addWidget(self.status_label)
 
-        # 双击提示
-        hint_label = CaptionLabel(self.tr("双击查看详情"))
-        hint_label.setStyleSheet("color: gray;")
-        footer.addWidget(hint_label)
+        self.table.setToolTip(self.tr("双击查看详情"))
 
         footer.addStretch()
 
@@ -429,6 +428,7 @@ class LLMLogsInterface(QWidget):
         actual_idx = self.current_page * PAGE_SIZE + index.row()
         if 0 <= actual_idx < len(self.filtered_logs):
             dialog = LogDetailDialog(self.filtered_logs[actual_idx], self)
+            polish_dialog(dialog)
             dialog.exec()
 
     def _prev_page(self):

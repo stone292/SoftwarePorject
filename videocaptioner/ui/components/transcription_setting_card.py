@@ -1,6 +1,8 @@
 from typing import Optional
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
+    QHBoxLayout,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -10,6 +12,8 @@ from videocaptioner.core.entities import (
     TranscribeModelEnum,
 )
 from videocaptioner.core.utils.platform_utils import is_macos
+from videocaptioner.ui.common.config import cfg
+from videocaptioner.ui.common.studio_theme import label
 
 from .FasterWhisperSettingWidget import FasterWhisperSettingWidget
 from .WhisperAPISettingWidget import WhisperAPISettingWidget
@@ -29,7 +33,29 @@ class TranscriptionSettingCard(QWidget):
         self.stacked_widget = QStackedWidget(self)
 
         # 添加各个设置界面
-        self.empty_widget = QWidget(self)  # 添加空白页面作为默认显示
+        self.empty_widget = QWidget(self)
+        self.empty_widget.setProperty("panel", True)
+        self.empty_widget.setAttribute(Qt.WA_StyledBackground)
+        empty_layout = QVBoxLayout(self.empty_widget)
+        empty_layout.setContentsMargins(24, 24, 24, 24)
+        empty_layout.setSpacing(10)
+        empty_layout.addWidget(label("识别参数", "cardTitle"))
+        empty_layout.addSpacing(12)
+        settings = QHBoxLayout()
+        self.summary_labels = []
+        for title in ["识别引擎", "识别语言", "字幕格式"]:
+            column = QVBoxLayout()
+            column.setSpacing(8)
+            column.addWidget(label(title, "caption"))
+            value = label("", "statusValue")
+            column.addWidget(value)
+            self.summary_labels.append(value)
+            settings.addLayout(column, 1)
+        empty_layout.addLayout(settings)
+        empty_layout.addStretch()
+        for item in [cfg.transcribe_model, cfg.transcribe_language, cfg.transcribe_output_format]:
+            item.valueChanged.connect(self.refresh_summary)
+        self.refresh_summary()
         self.whisper_cpp_widget = WhisperCppSettingWidget(self)
         self.whisper_api_widget = WhisperAPISettingWidget(self)
 
@@ -45,6 +71,13 @@ class TranscriptionSettingCard(QWidget):
             self.stacked_widget.addWidget(self.faster_whisper_widget)
 
         self.main_layout.addWidget(self.stacked_widget)
+
+    def refresh_summary(self, *args):
+        for widget, item in zip(
+            self.summary_labels,
+            [cfg.transcribe_model, cfg.transcribe_language, cfg.transcribe_output_format],
+        ):
+            widget.setText(str(item.value.value))
 
     def on_model_changed(self, value):
         # 切换对应的设置界面

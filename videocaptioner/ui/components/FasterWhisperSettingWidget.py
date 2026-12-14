@@ -39,6 +39,7 @@ from videocaptioner.core.entities import (
 )
 from videocaptioner.core.utils.platform_utils import open_folder
 from videocaptioner.ui.common.config import cfg
+from videocaptioner.ui.common.studio_theme import polish_dialog
 from videocaptioner.ui.components.LineEditSettingCard import LineEditSettingCard
 from videocaptioner.ui.components.SpinBoxSettingCard import DoubleSpinBoxSettingCard
 from videocaptioner.ui.thread.file_download_thread import FileDownloadThread
@@ -863,6 +864,7 @@ class FasterWhisperSettingWidget(QWidget):
     def _show_model_manager(self):
         """显示模型管理对话框"""
         dialog = FasterWhisperDownloadDialog(self.window(), self)
+        polish_dialog(dialog)
         dialog.exec_()
 
     def show_error_info(self, error_msg):
