@@ -183,8 +183,8 @@ def _build_subtitle_parser(subparsers) -> None:
     trans = p.add_argument_group("Translation options")
     trans.add_argument(
         "--translator",
-        choices=["llm", "google"],
-        help="Translation service (default: google). google is free",
+        choices=["llm", "google", "mymemory"],
+        help="Translation service (default: google). google and mymemory are free",
     )
     trans.add_argument(
         "--target-language",
@@ -358,8 +358,8 @@ def _build_process_parser(subparsers) -> None:
     pipe.add_argument("--language", metavar="CODE",
                       help="Source language as ISO 639-1 code, or 'auto' (default: auto)")
     pipe.add_argument("--whisper-api-key", metavar="KEY", help="Whisper API key (for --asr whisper-api)")
-    pipe.add_argument("--translator", choices=["llm", "google"],
-                      help="Translation service (default: google). google is free")
+    pipe.add_argument("--translator", choices=["llm", "google", "mymemory"],
+                      help="Translation service (default: google). google and mymemory are free")
     pipe.add_argument("--to", dest="target_language", metavar="CODE", help="Target language BCP 47 code")
     p.add_argument("--target-language", dest="target_language", metavar="CODE", help=argparse.SUPPRESS)
     pipe.add_argument("--reflect", action="store_true", help="Reflective translation (LLM only)")
@@ -456,7 +456,7 @@ def _build_config_parser(subparsers) -> None:
     init_p.add_argument("--llm-api-base", metavar="URL", help="LLM API base URL")
     init_p.add_argument("--llm-model", metavar="NAME", help="LLM model")
     init_p.add_argument("--asr", choices=["bijian", "jianying", "whisper-api", "whisper-cpp"], help="Default ASR engine")
-    init_p.add_argument("--translator", choices=["llm", "google"], help="Default translation service")
+    init_p.add_argument("--translator", choices=["llm", "google", "mymemory"], help="Default translation service")
     init_p.add_argument("--target-language", "--to", dest="target_language", metavar="CODE", help=argparse.SUPPRESS)
     init_p.add_argument("--no-optimize", action="store_true", help="Disable AI subtitle polish by default")
     init_p.add_argument("--no-split", action="store_true", help="Disable subtitle re-segmentation by default")

@@ -75,7 +75,7 @@ videocaptioner subtitle <字幕文件> [选项]
 
 | 选项 | 说明 |
 |------|------|
-| `--translator` | 翻译服务：`google`(默认，免费) `llm`(需 API key) |
+| `--translator` | 翻译服务：`google`(默认，免费) `mymemory`(免费) `llm`(需 API key) |
 | `--target-language CODE` | 目标语言 BCP 47 代码：`zh-Hans` `en` `ja` `ko` `fr` `de` 等 |
 | `--no-optimize` | 跳过优化 |
 | `--no-translate` | 跳过翻译 |

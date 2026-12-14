@@ -22,7 +22,7 @@ AI-powered video captioning: transcribe speech → optimize subtitles → transl
 
 - Install: `pip install videocaptioner`
 - FFmpeg required for video synthesis (`brew install ffmpeg` on macOS)
-- **Free (no API key):** transcription (bijian/jianying), translation (Google)
+- **Free (no API key):** transcription (bijian/jianying), translation (Google/MyMemory)
 - **Requires LLM API key:** subtitle optimization, subtitle re-segmentation, LLM translation. Set via `OPENAI_API_KEY` env var or `--api-key` flag
 
 ## Common scenarios
@@ -127,7 +127,7 @@ videocaptioner synthesize video.mp4 -s subtitle.srt --subtitle-mode hard \
 | Command | Purpose |
 |---------|---------|
 | `transcribe` | Speech → subtitles. Engines: `bijian`(free) `jianying`(free) `whisper-api` `whisper-cpp` |
-| `subtitle` | Optimize (LLM) and/or translate (LLM/Google) subtitle files |
+| `subtitle` | Optimize (LLM) and/or translate (LLM/Google/MyMemory) subtitle files |
 | `synthesize` | Burn subtitles into video with customizable styles |
 | `process` | Full pipeline: transcribe → optimize → translate → synthesize |
 | `download` | Download video from YouTube, Bilibili, etc. |
@@ -168,6 +168,6 @@ BCP 47 codes: `zh-Hans` `zh-Hant` `en` `ja` `ko` `fr` `de` `es` `ru` `pt` `it` `
 ## Tips
 
 - Use `-q` for scripting (stdout = result path only)
-- Google translation is free, no API key needed
+- Google/MyMemory translation is free, no API key needed
 - `bijian`/`jianying` ASR is free but only supports Chinese & English
 - Run `videocaptioner style` to see all style presets

@@ -80,7 +80,7 @@ def run(args: Namespace, config: dict) -> int:
             return EXIT.USAGE_ERROR
     target_lang_code = get(config, "translate.target_language", "zh-Hans")
     need_reflect = get(config, "translate.reflect", False)
-    if need_reflect and translator_service == "google":
+    if need_reflect and translator_service in ("google", "mymemory"):
         output.warn("--reflect only works with LLM translator, ignored for " + translator_service)
         need_reflect = False
 
@@ -226,7 +226,11 @@ def run(args: Namespace, config: dict) -> int:
             from videocaptioner.core.translate.factory import TranslatorFactory
             from videocaptioner.core.translate.types import TranslatorType
 
-            type_map = {"llm": TranslatorType.OPENAI, "google": TranslatorType.GOOGLE}
+            type_map = {
+                "llm": TranslatorType.OPENAI,
+                "google": TranslatorType.GOOGLE,
+                "mymemory": TranslatorType.MYMEMORY,
+            }
             translator = TranslatorFactory.create_translator(
                 translator_type=type_map.get(translator_service, TranslatorType.GOOGLE),
                 thread_num=thread_num,

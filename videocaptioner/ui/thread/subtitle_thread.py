@@ -28,6 +28,7 @@ from videocaptioner.core.utils.logger import setup_logger
 SERVICE_TO_TYPE = {
     TranslatorServiceEnum.OPENAI: TranslatorType.OPENAI,
     TranslatorServiceEnum.GOOGLE: TranslatorType.GOOGLE,
+    TranslatorServiceEnum.MYMEMORY: TranslatorType.MYMEMORY,
     TranslatorServiceEnum.DEEPLX: TranslatorType.DEEPLX,
 }
 
@@ -248,6 +249,7 @@ class SubtitleThread(QThread):
                 not in [
                     TranslatorServiceEnum.DEEPLX,
                     TranslatorServiceEnum.GOOGLE,
+                    TranslatorServiceEnum.MYMEMORY,
                 ]
             )
         )

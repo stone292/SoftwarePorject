@@ -8,6 +8,7 @@ class TranslatorType(Enum):
 
     OPENAI = "openai"
     GOOGLE = "google"
+    MYMEMORY = "mymemory"
     DEEPLX = "deeplx"
 
 
@@ -156,13 +157,14 @@ def get_language_code(target_language: TargetLanguage, translator_type: str) -> 
 
     Args:
         target_language: 目标语言枚举
-        translator_type: 翻译器类型（google/deeplx）
+        translator_type: 翻译器类型（google/mymemory/deeplx）
 
     Returns:
         语言代码字符串
     """
     lang_map = {
         "google": GOOGLE_LANG_MAP,
+        "mymemory": GOOGLE_LANG_MAP,
         "deeplx": DEEPL_LANG_MAP,
     }
 

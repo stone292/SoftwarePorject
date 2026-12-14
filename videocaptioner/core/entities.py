@@ -129,6 +129,7 @@ class TranslatorServiceEnum(Enum):
     OPENAI = "LLM 大模型翻译"
     DEEPLX = "DeepLx 翻译"
     GOOGLE = "谷歌翻译"
+    MYMEMORY = "MyMemory 翻译"
 
 
 class VadMethodEnum(Enum):

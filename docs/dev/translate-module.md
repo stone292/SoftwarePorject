@@ -11,6 +11,7 @@ app/core/translate/
 ├── base.py                  # 翻译器基类
 ├── llm_translator.py        # LLM 翻译器（使用 litellm）
 ├── google_translator.py     # Google 翻译器
+├── mymemory_translator.py   # MyMemory 翻译器
 ├── deeplx_translator.py     # DeepLX 翻译器
 └── factory.py               # 翻译器工厂
 ```
@@ -31,7 +32,13 @@ app/core/translate/
 - 支持多种语言
 - 适合日常使用
 
-### 3. DeepLX 翻译器
+### 3. MyMemory 翻译器
+
+- 免费公共接口，无需 API Key
+- 匿名额度约 5000 字符/天
+- 自动检测源语言，单次查询上限 500 字符（内部自动分段）
+
+### 4. DeepLX 翻译器
 
 - DeepL 的免费接口
 - 高质量翻译
@@ -145,7 +152,7 @@ translator = TranslatorFactory.create_translator(
 所有翻译器都内置了缓存支持：
 
 - **LLM 翻译器**: 使用 `CacheManager` 缓存翻译结果
-- **Google/DeepLX**: 使用 `CacheManager` 缓存翻译结果
+- **Google/MyMemory/DeepLX**: 使用 `CacheManager` 缓存翻译结果
 
 缓存基于：
 
@@ -185,5 +192,5 @@ class MyTranslator(BaseTranslator):
 - 使用缓存避免重复翻译
 - 合理设置 `batch_num` 减少 API 调用
 - 调整 `thread_num` 提高并发效率
-- 对于大量字幕，使用 Google 等免费服务
+- 对于大量字幕，使用 Google/MyMemory 等免费服务
 - 对于高质量要求，使用 LLM 或 DeepLX
