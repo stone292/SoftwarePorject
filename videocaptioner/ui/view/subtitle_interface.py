@@ -290,7 +290,7 @@ class SubtitleInterface(QWidget):
         # 文稿提示
         self.prompt_button = Action(
             FIF.DOCUMENT,
-            self.tr("文稿提示"),
+            self.tr("LLM翻译提示词"),
             triggered=self.show_prompt_dialog
         )
         self.command_bar.addAction(self.prompt_button)
