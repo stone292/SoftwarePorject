@@ -575,10 +575,19 @@ class SubtitleInterface(QWidget):
         if not self.task:
             return
         original_subtitle_save_path = Path(str(self.task.subtitle_path))
-        asr_data = ASRData.from_subtitle_file(str(original_subtitle_save_path))
+        self._populate_subtitle_model(str(original_subtitle_save_path))
+        self.status_label.setText(self.tr("已加载文件"))
+
+    def _populate_subtitle_model(self, file_path: str) -> None:
+        """读取字幕文件并填入表格模型
+
+        外部字幕文件没有布局元数据时统一按“原文在上”解析；不传入当前 GUI
+        布局设置，避免导入时原文/译文列颠倒。带布局标记的 ASS 由
+        ASRData.from_subtitle_file() 按标记解析。
+        """
+        asr_data = ASRData.from_subtitle_file(file_path)
         self.model._data = asr_data.to_json()
         self.model.layoutChanged.emit()
-        self.status_label.setText(self.tr("已加载文件"))
 
     def start_subtitle_optimization(self, need_create_task: bool = True) -> None:
         if self._is_processing():
@@ -773,9 +782,7 @@ class SubtitleInterface(QWidget):
 
     def load_subtitle_file(self, file_path: str) -> None:
         self.subtitle_path = file_path
-        asr_data = ASRData.from_subtitle_file(file_path)
-        self.model._data = asr_data.to_json()
-        self.model.layoutChanged.emit()
+        self._populate_subtitle_model(file_path)
         self.status_label.setText(self.tr("已加载文件"))
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
