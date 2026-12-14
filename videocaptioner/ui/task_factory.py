@@ -122,14 +122,9 @@ class TaskFactory:
             f"-{cfg.translator_service.value.value}" if cfg.need_translate.value else ""
         )
 
-        if need_next_task:
-            output_path = str(
-                Path(file_path).parent / f"【样式字幕】{output_name}{suffix}.ass"
-            )
-        else:
-            output_path = str(
-                Path(file_path).parent / f"【字幕】{output_name}{suffix}.srt"
-            )
+        output_path = str(
+            Path(file_path).parent / f"【样式字幕】{output_name}{suffix}.ass"
+        )
 
         # 根据当前选择的LLM服务获取对应的配置
         current_service = cfg.llm_service.value

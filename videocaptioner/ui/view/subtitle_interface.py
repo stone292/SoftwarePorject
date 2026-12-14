@@ -607,15 +607,17 @@ class SubtitleInterface(QWidget):
         self.cancel_button.show()
 
         if need_create_task:
-            # 将当前表格状态写回原文件，保留用户的合并/删除/编辑
-            if self.model._data:
-                ASRData.from_json(self.model._data).to_srt(save_path=self.subtitle_path)
             self.task = TaskFactory.create_subtitle_task(file_path=self.subtitle_path)
         if not self.task:
             self.start_button.setEnabled(True)
             self.cancel_button.hide()
             return
-        self.subtitle_optimization_thread = SubtitleThread(self.task)
+        initial_data = (
+            dict(self.model._data) if need_create_task and self.model._data else None
+        )
+        self.subtitle_optimization_thread = SubtitleThread(
+            self.task, initial_data=initial_data
+        )
         self.subtitle_optimization_thread.finished.connect(
             self.on_subtitle_optimization_finished
         )
