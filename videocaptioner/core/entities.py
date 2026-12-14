@@ -128,7 +128,6 @@ class TranslatorServiceEnum(Enum):
 
     OPENAI = "LLM 大模型翻译"
     DEEPLX = "DeepLx 翻译"
-    BING = "微软翻译"
     GOOGLE = "谷歌翻译"
 
 

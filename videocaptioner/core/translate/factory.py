@@ -3,7 +3,6 @@
 from typing import Callable, Optional
 
 from videocaptioner.core.translate.base import BaseTranslator
-from videocaptioner.core.translate.bing_translator import BingTranslator
 from videocaptioner.core.translate.deeplx_translator import DeepLXTranslator
 from videocaptioner.core.translate.google_translator import GoogleTranslator
 from videocaptioner.core.translate.llm_translator import LLMTranslator
@@ -50,14 +49,6 @@ class TranslatorFactory:
                     batch_num=batch_num,
                     target_language=target_language,
                     timeout=20,
-                    update_callback=update_callback,
-                )
-            elif translator_type == TranslatorType.BING:
-                batch_num = 10
-                return BingTranslator(
-                    thread_num=thread_num,
-                    batch_num=batch_num,
-                    target_language=target_language,
                     update_callback=update_callback,
                 )
             elif translator_type == TranslatorType.DEEPLX:
