@@ -201,6 +201,13 @@ class TaskFactory:
         return task
 
     @staticmethod
+    def get_synthesis_output_path(video_path: str) -> str:
+        """获取视频合成的默认输出路径"""
+        return str(
+            Path(video_path).parent / f"【{APP_DISPLAY_NAME}】{Path(video_path).stem}.mp4"
+        )
+
+    @staticmethod
     def create_synthesis_task(
         video_path: str,
         subtitle_path: str,
@@ -208,9 +215,7 @@ class TaskFactory:
         task_id: Optional[str] = None,
     ) -> SynthesisTask:
         """创建视频合成任务"""
-        output_path = str(
-            Path(video_path).parent / f"【{APP_DISPLAY_NAME}】{Path(video_path).stem}.mp4"
-        )
+        output_path = TaskFactory.get_synthesis_output_path(video_path)
 
         # 只有启用样式时才传入样式配置
         use_style = cfg.use_subtitle_style.value

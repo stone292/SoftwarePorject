@@ -40,6 +40,7 @@ from videocaptioner.core.utils.platform_utils import open_folder
 from videocaptioner.ui.common.config import cfg
 from videocaptioner.ui.common.signal_bus import signalBus
 from videocaptioner.ui.common.studio_theme import label
+from videocaptioner.ui.components.OverwriteConfirmDialog import confirm_overwrite
 from videocaptioner.ui.task_factory import TaskFactory
 from videocaptioner.ui.thread.video_synthesis_thread import VideoSynthesisThread
 
@@ -383,22 +384,40 @@ class VideoSynthesisInterface(QWidget):
             self.video_input.setText(self.task.video_path)
             self.subtitle_input.setText(self.task.subtitle_path)
 
+    def _confirm_overwrite(self, task: SynthesisTask) -> tuple[bool, bool]:
+        config = task.synthesis_config
+        if not config or not config.need_video or not task.output_path:
+            return True, False
+        if not Path(task.output_path).exists():
+            return True, False
+        if not confirm_overwrite(self, [task.output_path]):
+            return False, False
+        return True, True
+
     def start_video_synthesis(self, need_create_task=True):
+        if need_create_task:
+            self.task = self.create_task()
+        if not self.task:
+            self.synthesize_button.setEnabled(True)
+            return
+
+        can_start, overwrite_existing = self._confirm_overwrite(self.task)
+        if not can_start:
+            self.synthesize_button.setEnabled(True)
+            self.status_label.setText(self.tr("已取消合成，现有文件未修改"))
+            return
+
         self.synthesize_button.setEnabled(False)
         self.progress_bar.show()
         self.progress_bar.resume()
         self.progress_bar.reset()
-        if need_create_task:
-            self.task = self.create_task()
-
-        if self.task:
-            self.video_synthesis_thread = VideoSynthesisThread(self.task)
-            self.video_synthesis_thread.finished.connect(self.on_video_synthesis_finished)
-            self.video_synthesis_thread.progress.connect(self.on_video_synthesis_progress)
-            self.video_synthesis_thread.error.connect(self.on_video_synthesis_error)
-            self.video_synthesis_thread.start()
-        else:
-            self.synthesize_button.setEnabled(True)
+        self.video_synthesis_thread = VideoSynthesisThread(
+            self.task, overwrite_existing=overwrite_existing
+        )
+        self.video_synthesis_thread.finished.connect(self.on_video_synthesis_finished)
+        self.video_synthesis_thread.progress.connect(self.on_video_synthesis_progress)
+        self.video_synthesis_thread.error.connect(self.on_video_synthesis_error)
+        self.video_synthesis_thread.start()
 
     def process(self):
         self.start_video_synthesis(need_create_task=False)
