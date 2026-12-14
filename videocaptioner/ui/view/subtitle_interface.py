@@ -54,6 +54,7 @@ from videocaptioner.core.utils.platform_utils import open_folder, reveal_in_expl
 from videocaptioner.ui.common.config import cfg
 from videocaptioner.ui.common.signal_bus import signalBus
 from videocaptioner.ui.common.studio_theme import DARK, LIGHT, EmptyTableState, polish_dialog
+from videocaptioner.ui.components.ConfigToggleAction import ConfigToggleAction
 from videocaptioner.ui.components.SubtitleSettingDialog import SubtitleSettingDialog
 from videocaptioner.ui.task_factory import TaskFactory
 from videocaptioner.ui.thread.subtitle_thread import RetranslateThread, SubtitleThread
@@ -222,8 +223,6 @@ class SubtitleInterface(QWidget):
         self.layout_button.setText(
             cfg.subtitle_layout.value.value
         )  # Get enum's string value
-        self.translate_button.setChecked(cfg.need_translate.value)
-        self.optimize_button.setChecked(cfg.need_optimize.value)
         self.target_language_button.setText(cfg.target_language.value.value)
         self.target_language_button.setEnabled(cfg.need_translate.value)
 
@@ -342,26 +341,23 @@ class SubtitleInterface(QWidget):
         )
 
         # 字幕校正开关
-        self.optimize_button = Action(
+        self.optimize_toggle = ConfigToggleAction(
             FIF.EDIT,
             self.tr("字幕校正"),
-            triggered=self.on_subtitle_optimization_changed,
-            checkable=True
-        )
-        optimize_widget = self.operation_bar.addAction(self.optimize_button)
-        optimize_widget.setProperty("studioPrimaryChecked", True)
+            cfg.need_optimize,
+            parent=self,
+        ).add_to(self.operation_bar)
 
         self.operation_bar.addSeparator()
 
         # 字幕翻译开关
-        self.translate_button = Action(
+        self.translate_toggle = ConfigToggleAction(
             FIF.LANGUAGE,
             self.tr("字幕翻译"),
-            triggered=self.on_subtitle_translation_changed,
-            checkable=True
-        )
-        translate_widget = self.operation_bar.addAction(self.translate_button)
-        translate_widget.setProperty("studioPrimaryChecked", True)
+            cfg.need_translate,
+            parent=self,
+            on_changed=self.on_subtitle_translation_changed,
+        ).add_to(self.operation_bar)
 
         # 目标语言选择
         self.target_language_button = TransparentDropDownPushButton(
@@ -536,12 +532,6 @@ class SubtitleInterface(QWidget):
     def _setup_signals(self) -> None:
         signalBus.subtitle_layout_changed.connect(self.on_subtitle_layout_changed)
         signalBus.target_language_changed.connect(self.on_target_language_changed)
-        signalBus.subtitle_optimization_changed.connect(
-            self.on_subtitle_optimization_changed
-        )
-        signalBus.subtitle_translation_changed.connect(
-            self.on_subtitle_translation_changed
-        )
         # self.subtitle_setting_button.clicked.connect(self.show_subtitle_settings)
         # self.video_player_button.clicked.connect(self.show_video_player)
 
@@ -1128,18 +1118,8 @@ class SubtitleInterface(QWidget):
                 )
                 break
 
-    def on_subtitle_optimization_changed(self, checked: bool) -> None:
-        """处理字幕优化开关变更"""
-        cfg.set(cfg.need_optimize, checked)
-        self.optimize_button.setChecked(checked)
-
     def on_subtitle_translation_changed(self, checked: bool) -> None:
         """处理字幕翻译开关变更"""
-        cfg.set(cfg.need_translate, checked)
-
-        # 同步开关状态
-        self.translate_button.setChecked(checked)
-
         # 翻译关闭时，禁用目标语言选择
         self.target_language_button.setEnabled(checked)
 
