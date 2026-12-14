@@ -7,7 +7,7 @@ from typing import Callable, List, Optional
 import requests
 
 from videocaptioner.core.entities import SubtitleProcessData
-from videocaptioner.core.translate.base import BaseTranslator, logger
+from videocaptioner.core.translate.base import BaseTranslator
 from videocaptioner.core.translate.types import TargetLanguage, get_language_code
 from videocaptioner.core.utils.cache import generate_cache_key
 
@@ -47,10 +47,7 @@ class MyMemoryTranslator(BaseTranslator):
         langpair = f"Autodetect|{target_lang}"
 
         for data in subtitle_chunk:
-            try:
-                data.translated_text = self._translate_text(data.original_text, langpair)
-            except Exception as e:
-                logger.error(f"MyMemory translation failed {data.index}: {str(e)}")
+            data.translated_text = self._translate_text(data.original_text, langpair)
 
         return subtitle_chunk
 

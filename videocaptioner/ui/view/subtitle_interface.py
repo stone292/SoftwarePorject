@@ -348,7 +348,8 @@ class SubtitleInterface(QWidget):
             triggered=self.on_subtitle_optimization_changed,
             checkable=True
         )
-        self.operation_bar.addAction(self.optimize_button)
+        optimize_widget = self.operation_bar.addAction(self.optimize_button)
+        optimize_widget.setProperty("studioPrimaryChecked", True)
 
         self.operation_bar.addSeparator()
 
@@ -359,7 +360,8 @@ class SubtitleInterface(QWidget):
             triggered=self.on_subtitle_translation_changed,
             checkable=True
         )
-        self.operation_bar.addAction(self.translate_button)
+        translate_widget = self.operation_bar.addAction(self.translate_button)
+        translate_widget.setProperty("studioPrimaryChecked", True)
 
         # 目标语言选择
         self.target_language_button = TransparentDropDownPushButton(
